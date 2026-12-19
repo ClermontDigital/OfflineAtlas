@@ -1,0 +1,15 @@
+# Settings for the map server (VersaTiles), inside the container.
+server:
+  ip: 0.0.0.0
+  port: 8080
+  # the map changes every few months, so browsers keep tiles for a day, not weeks
+  cache_control: public, max-age=86400
+
+static:
+  - src: /atlas/web
+  - src: /atlas/data/places
+    prefix: /places
+
+tiles:
+  - name: osm-vector
+    src: /atlas/data/osm-vector.mbtiles

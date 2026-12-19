@@ -1,0 +1,8 @@
+data/*
+!data/places/
+data/places/*
+!data/places/.gitkeep
+.env
+.DS_Store
+*.log
+node_modules/

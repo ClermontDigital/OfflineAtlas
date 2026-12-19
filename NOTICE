@@ -1,0 +1,39 @@
+Offline Atlas
+Copyright 2026 Clermont Digital
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Included in this repository:
+
+  MapLibre GL JS 6.21.0 (web/lib)
+    Copyright (c) 2023, MapLibre contributors. BSD 3-Clause: web/lib/maplibre-gl-LICENSE.txt
+
+  Cinzel (web/fonts)
+    Copyright 2020 The Cinzel Project Authors. SIL Open Font License 1.1: web/fonts/Cinzel-OFL.txt
+
+  Noto Sans and Libre Baskerville, as map glyphs prepared by VersaTiles (web/glyphs)
+    Noto Sans: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+    Libre Baskerville: Copyright 2012 The Libre Baskerville Project Authors
+    (https://github.com/impallari/Libre-Baskerville) with Reserved Font Name Libre Baskerville.
+    SIL Open Font License 1.1: web/glyphs/OFL.txt
+
+  Natural Earth outlines, simplified (web/world.json, web/states.json)
+    Public domain. https://www.naturalearthdata.com
+
+Downloaded by update.sh, not included here:
+
+  OpenStreetMap data, packaged by Geofabrik
+    (c) OpenStreetMap contributors. Open Database License 1.0: https://www.openstreetmap.org/copyright
+
+  GeoNames place names
+    Creative Commons Attribution 4.0: https://www.geonames.org
+
+  Satellite pictures, prepared by VersaTiles (only if you switch them on; the small preview in
+  web/img/look-satellite.jpg and the pictures in images/ are included)
+    Creative Commons Attribution 4.0: https://versatiles.org/sources/
+    Contains modified Copernicus Sentinel data. NASA Blue Marble Next Generation: public domain.
+
+Run as a container, not included here:
+
+  VersaTiles
+    MIT License: https://github.com/versatiles-org/versatiles-rs

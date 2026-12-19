@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Offline Atlas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e363e">
+<link rel="icon" href="img/disc.svg" type="image/svg+xml">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="atlas.css">
+<script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+<script type="module" src="lib/load.mjs"></script>
+<script defer src="style.js"></script>
+<script defer src="atlas.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><img src="img/disc.svg" alt="" width="46" height="46"><h1>Offline Atlas</h1><span class="edition" id="edition"></span></div>
+    <nav class="tools" aria-label="Atlas tools">
+      <button type="button" id="b-home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span>Whole<span class="wide"> map</span></span></button>
+      <button type="button" id="b-find" aria-expanded="false" aria-controls="finder"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6" stroke-width="3"/></svg>Finder</button>
+      <button type="button" id="b-measure" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 15L15 2l7 7L9 22zM6 11l3 3M9 8l2 2M12 5l3 3"/></svg>Measure</button>
+      <button type="button" id="b-looks" aria-expanded="false" aria-controls="looks"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Maps</button>
+      <button type="button" id="b-key" aria-expanded="false" aria-controls="key"><svg viewBox="0 0 24 24"><path d="M4 5h4v4H4zM4 15h4v4H4zM11 7h9M11 17h9"/></svg>Key</button>
+      <button type="button" id="b-print"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/></svg>Print</button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <aside class="panel" id="finder" hidden>
+      <h2>Finder</h2>
+      <label for="q">Type a place, creek, station or bore</label>
+      <input id="q" type="search" autocomplete="off" autocapitalize="words" spellcheck="false">
+      <p class="count" id="count" role="status"></p>
+      <ul id="hits"></ul>
+    </aside>
+
+    <div class="plate">
+      <div class="ruler top" aria-hidden="true"></div><div class="ruler bottom" aria-hidden="true"></div>
+      <div class="ruler left" aria-hidden="true"></div><div class="ruler right" aria-hidden="true"></div>
+      <div id="map" role="application" aria-label="Map"></div>
+      <p class="notice" id="notice" role="status" hidden></p>
+    </div>
+
+    <aside class="panel" id="looks" hidden>
+      <h2>Maps</h2>
+      <button type="button" value="atlas"><img src="img/look-atlas.jpg" alt="" width="104" height="70"><b>Atlas</b><small>The printed school atlas.</small></button>
+      <button type="button" value="chart"><img src="img/look-chart.jpg" alt="" width="104" height="70"><b>Old chart</b><small>Drawn in brown ink on parchment.</small></button>
+      <button type="button" value="night"><img src="img/look-night.jpg" alt="" width="104" height="70"><b>Night</b><small>Dark, so it's easy on your eyes after sunset.</small></button>
+      <button type="button" value="satellite"><img src="img/look-satellite.jpg" alt="" width="104" height="70"><b>Satellite</b><small>Photos from space. Sharp enough for paddocks and dams, not houses.</small></button>
+    </aside>
+
+    <aside class="panel" id="key" hidden>
+      <h2>Key</h2>
+      <dl>
+        <dt><i class="k road" data-ink="red"></i></dt><dd>Highway</dd>
+        <dt><i class="k road" data-ink="orange"></i></dt><dd>Main road</dd>
+        <dt><i class="k road" data-ink="pale"></i></dt><dd>Other road</dd>
+        <dt><i class="k track"></i></dt><dd>Track or path</dd>
+        <dt><i class="k rail"></i></dt><dd>Railway</dd>
+        <dt><i class="k state"></i></dt><dd>State border</dd>
+        <dt><i class="k water"></i></dt><dd>River or creek</dd>
+        <dt><b class="sym star">★</b></dt><dd>Capital city</dd>
+        <dt><b class="sym ring"></b></dt><dd>City</dd>
+        <dt><b class="sym dot"></b></dt><dd>Town</dd>
+        <dt><b class="sym sign" style="background:#c9302c">+</b></dt><dd>Hospital, doctor, chemist, vet</dd>
+        <dt><b class="sym sign" style="background:#1c3f94">!</b></dt><dd>Police, fire station</dd>
+        <dt><b class="sym sign" style="background:#3a3a36">F</b></dt><dd>Fuel</dd>
+        <dt><b class="sym sign" style="background:#2374a8">W</b></dt><dd>Drinking water</dd>
+      </dl>
+      <p>The letters and numbers around the edge name each grid square. The Finder gives the square for every place.</p>
+      <p class="credit" id="credit">Map data © OpenStreetMap contributors (ODbL), prepared by Geofabrik. Place names from GeoNames (CC BY 4.0). World outline from Natural Earth.<span class="photo"> Satellite pictures from Sentinel-2 (contains modified Copernicus Sentinel data) and NASA Blue Marble, prepared by VersaTiles (CC BY 4.0).</span> Served by VersaTiles.</p>
+    </aside>
+  </main>
+
+  <footer class="status">
+    <span id="s-place" class="well grow"></span>
+    <span id="s-grid" class="well"></span>
+    <span id="s-pos" class="well"></span>
+    <span id="s-scale" class="well"></span>
+  </footer>
+</div>
+
+<section class="sheet" id="sheet" aria-hidden="true">
+  <header><img src="img/disc.svg" alt=""><b class="sheet-title">Offline Atlas</b><span id="sheet-place"></span><span id="sheet-grid"></span></header>
+  <div class="sheet-plate">
+    <div class="ruler top"></div><div class="ruler bottom"></div><div class="ruler left"></div><div class="ruler right"></div>
+    <div class="sheet-map"><img id="sheet-img" alt=""><div class="sheet-scale"><i id="sheet-bar"></i><b id="sheet-scale"></b></div></div>
+  </div>
+  <p id="sheet-facts"></p>
+  <div id="sheet-key"></div>
+  <p id="sheet-credit"></p>
+</section>
+
+<button type="button" class="splash" id="splash" hidden>
+  <span class="splash-title">Offline Atlas</span>
+  <span class="splash-sub" id="splash-sub"></span>
+  <span class="splash-go">Click to explore</span>
+</button>
+<noscript>The atlas needs JavaScript switched on.</noscript>
+</body>
+</html>
