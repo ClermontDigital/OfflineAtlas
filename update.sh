@@ -70,6 +70,14 @@ if [ ! -f $towns ] || [ -n "$(find data/places/places.tsv update.sh -newer $town
     END { print "]}" }' data/places/places.tsv > data/towns.new && mv data/towns.new $towns
 fi
 
+# road names for the Finder, read out of the map itself
+if [ ! -f data/places/roads/index.json ] || [ -n "$(find $map roads.py -newer data/places/roads/index.json)" ]; then
+  if command -v python3 >/dev/null; then
+    say "Road names: reading them from the map (a few minutes on a computer, up to an hour on a small NAS)"
+    if made=$(nice -n 19 python3 roads.py 2>&1); then say "Road names: $made"; else say "Road names: that didn't work, so the Finder only knows places. $(echo "$made" | tail -1)"; fi
+  else say "Road names: needs python3, so the Finder only knows places"; fi
+fi
+
 # satellite pictures: optional, and only ever fetched once because they don't go out of date
 photos=data/satellite.versatiles
 if [ "${ATLAS_SATELLITE:-no}" = yes ] && { [ -n "$FORCE" ] || [ ! -f $photos ]; }; then

@@ -13,8 +13,8 @@ your wifi, and keep finding your way when the connection is down.
 - **Every road, creek and building** in OpenStreetMap for the region you choose, down to street level.
 - **Four maps.** The school atlas, an old chart in brown ink, a dark one for night, and satellite pictures if you
   want them.
-- **Finder.** Type the name of a town, creek, homestead, bore, waterhole or hospital and go straight to it. The
-  Australian index has about 169,000 places.
+- **Finder.** Type the name of a town, road, creek, homestead, bore, waterhole or hospital and go straight to it. The
+  Australian index has about 169,000 places and 670,000 roads.
 - **Grid squares.** Letters and numbers around the edge, like a printed atlas, so "we're in S7" works over a radio.
 - **Measure** the distance between points in a straight line.
 - **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date.
@@ -44,7 +44,8 @@ the printer.
 
 ## Set it up
 
-You need Docker with Compose, and enough disk space for your region.
+You need Docker with Compose, and enough disk space for your region. `update.sh` also uses Python 3, if it's there, to
+read the road names out of the map for the Finder.
 
 ```sh
 git clone https://github.com/ClermontDigital/OfflineAtlas.git

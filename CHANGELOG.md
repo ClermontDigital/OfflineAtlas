@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (19 December 2026)
+
+- The Finder knows road, street and lane names, and says which town each one is near. Short forms such as "george st"
+  work, and so does adding the town: "pitt st dubbo"
+
 ## 1.1.0 (19 December 2026)
 
 - Every copy shows its version and the date of its map, place names and satellite pictures: on the opening screen, in

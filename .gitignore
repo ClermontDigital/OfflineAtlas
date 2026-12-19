@@ -6,3 +6,4 @@ data/places/*
 .DS_Store
 *.log
 node_modules/
+__pycache__/

@@ -174,26 +174,51 @@
 
   /* --- Finder --- */
   const KINDS = { P: 'Town', PPLA: 'State capital', PPLC: 'Capital city', PPLX: 'Suburb', PPLL: 'Locality', HMSD: 'Homestead', FRM: 'Farm', STM: 'Creek or river', WLL: 'Bore or well', WTRH: 'Waterhole', SPNG: 'Spring', DAM: 'Dam', LK: 'Lake', RSV: 'Reservoir', RES: 'Reserve', PRK: 'Park', MT: 'Mountain', HLL: 'Hill', ISL: 'Island', BCH: 'Beach', BAY: 'Bay', HSP: 'Hospital', AIRP: 'Airport', RSTN: 'Railway station' };
-  const WEIGHT = { PPLC: 0, PPLA: 0, PPL: 1, PPLX: 2, PPLL: 2, HSP: 2, AIRP: 2, PRK: 3, ISL: 3, STM: 4, LK: 4, DAM: 4, MT: 4, BCH: 4, WTRH: 4, SPNG: 4 };
+  const WEIGHT = { ROAD: 2.5, PPLC: 0, PPLA: 0, PPL: 1, PPLX: 2, PPLL: 2, HSP: 2, AIRP: 2, PRK: 3, ISL: 3, STM: 4, LK: 4, DAM: 4, MT: 4, BCH: 4, WTRH: 4, SPNG: 4 };
   const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').toLowerCase().replace(/\bmt\b/g, 'mount').replace(/\bst\b/g, 'saint').replace(/\bck\b/g, 'creek');
   let places = null, loading = null;
   const loadPlaces = () => loading ??= fetch('places/places.tsv').then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((t) => {
     places = t.split('\n').filter(Boolean).map((l) => { const [name, code, state, lat, lon, pop] = l.split('\t'); return { name, key: fold(name), code, state, lat: +lat, lon: +lon, pop: +pop || 0 }; });
   }).catch(() => { loading = null; $('count').textContent = "The list of places isn't here yet. Run update.sh to download it."; });
-  const kindOf = (p) => KINDS[p.code] || (p.code.startsWith('PPL') ? 'Town' : 'Place');
+  const kindOf = (p) => (p.code === 'ROAD' ? (p.near ? `Road near ${p.near}` : 'Road') : KINDS[p.code] || (p.code.startsWith('PPL') ? 'Town' : 'Place'));
+
+  // road names come in small files by their first two letters, so only the piece being searched is ever loaded
+  const SHORT = { st: 'street', rd: 'road', ln: 'lane', ave: 'avenue', av: 'avenue', dr: 'drive', hwy: 'highway', ct: 'court', cres: 'crescent', pl: 'place', tce: 'terrace', pde: 'parade', cct: 'circuit', cl: 'close', blvd: 'boulevard', trk: 'track' };
+  const roadKey = (s) => fold(s.trim().toLowerCase().split(/\s+/).map((w, i) => (i && SHORT[w]) || w).join(' '));
+  const pieceOf = (w) => { const two = [...w].slice(0, 2).join(''); return /^[a-z0-9]{1,2}$/.test(two) ? two : [...two].map((c) => c.codePointAt(0).toString(16)).join('-'); };
+  const folded = new Map(), foldOnce = (s) => { if (!folded.has(s)) folded.set(s, fold(s)); return folded.get(s); };
+  let roadIndex, pieces = new Map();
+  async function roadsFor(q) {
+    roadIndex ??= (await json('places/roads/index.json')) || { roads: 0, common: [], files: {} };
+    const words = q.split(/[^\p{L}\p{N}_]+/u).filter((w) => w.length > 1), piece = pieceOf(words.find((w) => !roadIndex.common.includes(w)) || words[0] || '');
+    if (!roadIndex.files[piece]) return [];
+    if (!pieces.has(piece)) {
+      if (pieces.size > 5) pieces.clear();
+      pieces.set(piece, fetch(`places/roads/${piece}.tsv`).then((r) => (r.ok ? r.text() : '')).then((t) => t.split('\n').filter(Boolean).map((l) => { const [name, near, state, lat, lon] = l.split('\t'); return { name, key: fold(name), code: 'ROAD', near, where: ` ${foldOnce(near)} ${foldOnce(state)}`, state, lat: +lat, lon: +lon, pop: 0 }; })).catch(() => { pieces.delete(piece); return []; }));
+    }
+    return pieces.get(piece);
+  }
   const km = (a, b) => { const r = Math.PI / 180, h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
-  function search() {
-    const q = fold($('q').value.trim()); const ul = $('hits');
-    if (!places) return loadPlaces().then(() => places && search());
-    if (q.length < 2) { ul.replaceChildren(); $('count').textContent = `${places.length.toLocaleString('en-AU')} places in the index.`; return; }
+  let turn = 0;
+  async function search() {
+    const mine = ++turn, q = fold($('q').value.trim()), rq = roadKey($('q').value), ul = $('hits');
+    if (!places) { $('count').textContent = 'Opening the index.'; await loadPlaces(); }
+    const roads = await roadsFor(rq);
+    if (mine !== turn || !places) return;
+    if (q.length < 2) { ul.replaceChildren(); $('count').textContent = `${places.length.toLocaleString('en-AU')} places${roadIndex.roads ? ` and ${roadIndex.roads.toLocaleString('en-AU')} roads` : ''} in the index.`; return; }
     const c = map.getCenter(), here = { lat: c.lat, lon: c.lng }, local = map.getZoom() > 6;
     const hits = [];
-    for (const p of places) {
-      const i = p.key.indexOf(q); if (i < 0 || (i && p.key[i - 1] !== ' ')) continue;
-      hits.push([(p.key === q ? 0 : i ? 20 : 8) + (WEIGHT[p.code] ?? (p.code.startsWith('PPL') ? 1 : 5)) - Math.log10(p.pop + 1) * 1.6 + (local ? Math.min(12, km(here, p) / 60) : km(here, p) / 2000), p]);
-    }
+    const look = (list, ...asked) => { for (const p of list) {
+      let fit = Infinity;
+      for (const q of asked) { const i = p.key.indexOf(q); if (i === 0 || p.key[i - 1] === ' ') fit = Math.min(fit, p.key === q ? 0 : i ? 20 : 8); }
+      // "pitt street dubbo": the road's name, then where it is
+      if (fit === Infinity && p.where) { const all = ` ${p.key}${p.where}`; if (asked.some((q) => q.includes(' ') && q.split(/[ ,]+/).every((w) => all.includes(` ${w}`)))) fit = asked.some((q) => q.startsWith(`${p.key} `) || q.startsWith(`${p.key},`)) ? 4 : 12; }
+      if (fit === Infinity) continue;
+      hits.push([fit + (WEIGHT[p.code] ?? (p.code.startsWith('PPL') ? 1 : 5)) - Math.log10(p.pop + 1) * 1.6 + (local ? Math.min(12, km(here, p) / 60) : km(here, p) / 2000), p]);
+    } };
+    look(places, q); look(roads, rq, q);
     hits.sort((a, b) => a[0] - b[0]);
-    $('count').textContent = hits.length ? (hits.length > 60 ? `${hits.length.toLocaleString('en-AU')} found, best 60 shown.` : `${hits.length} found.`) : 'Nothing by that name. Try fewer letters.';
+    $('count').textContent = hits.length ? (hits.length > 60 ? `${hits.length.toLocaleString('en-AU')} found, best 60 shown.${hits.slice(0, 60).some(([, p]) => p.code === 'ROAD') ? " Add the town's name to narrow it down." : ''}` : `${hits.length} found.`) : 'Nothing by that name. Try fewer letters.';
     ul.replaceChildren(...hits.slice(0, 60).map(([, p]) => {
       const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'), g = document.createElement('span');
       b.type = 'button'; n.textContent = p.name; s.textContent = [kindOf(p), p.state].filter(Boolean).join(', '); g.textContent = gridRef(p.lon, p.lat);
@@ -204,12 +229,12 @@
   const narrow = () => innerWidth <= 820;
   function go(p) {
     found = { ...p, label: p.name, icon: 'atlas-pin' }; pins();
-    map[calm ? 'jumpTo' : 'flyTo']({ center: [p.lon, p.lat], zoom: p.pop > 200000 ? 9.5 : p.code.startsWith('PPL') ? 12 : 13, ...(calm ? {} : { duration: 1800 }) });
+    map[calm ? 'jumpTo' : 'flyTo']({ center: [p.lon, p.lat], zoom: p.code === 'ROAD' ? 14.5 : p.pop > 200000 ? 9.5 : p.code.startsWith('PPL') ? 12 : 13, ...(calm ? {} : { duration: 1800 }) });
     say(`${p.name}. ${kindOf(p)}${p.state ? `, ${p.state}` : ''}${p.pop ? `. Population ${p.pop.toLocaleString('en-AU')}` : ''}`);
     if (narrow()) panel('finder', false);
   }
   let typing; $('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(search, 120); });
-  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(typing); Promise.resolve(search()).then(() => $('hits').querySelector('button')?.click()); } if (e.key === 'ArrowDown') { e.preventDefault(); $('hits').querySelector('button')?.focus(); } });
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(typing); search().then(() => $('hits').querySelector('button')?.click()); } if (e.key === 'ArrowDown') { e.preventDefault(); $('hits').querySelector('button')?.focus(); } });
   $('hits').addEventListener('keydown', (e) => { const li = document.activeElement.closest('li'); if (!li || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); (e.key === 'ArrowDown' ? li.nextElementSibling : li.previousElementSibling)?.firstChild.focus(); });
 
   const buttons = { finder: $('b-find'), looks: $('b-looks'), key: $('b-key') };
@@ -257,7 +282,7 @@
     const layers = ['towns', 'capital', 'city', 'town', 'village', 'suburb', 'hamlet'].filter((id) => m.getLayer(id));
     const size = (f) => +(f.properties.population ?? f.properties.pop ?? 0);
     const biggest = m.queryRenderedFeatures({ layers }).sort((x, y) => size(y) - size(x))[0]?.properties.name;
-    $('sheet-place').textContent = inView(found) ? [found.name, found.state].filter(Boolean).join(', ') : m.getZoom() < 5 || !biggest ? cfg.region : `${biggest} and around`;
+    $('sheet-place').textContent = inView(found) ? [found.name, found.near ? `near ${found.near}` : found.state].filter(Boolean).join(', ') : m.getZoom() < 5 || !biggest ? cfg.region : `${biggest} and around`;
     const sq = (lon, lat) => gridRef(Math.min(E - 1e-6, Math.max(W, lon)), Math.max(S + 1e-6, Math.min(N, lat))), a = sq(b.getWest(), b.getNorth()), z = sq(b.getEast(), b.getSouth());
     $('sheet-grid').textContent = a === z ? `Grid square ${a}` : `Grid squares ${a} to ${z}`;
     $('sheet-facts').textContent = `Centre ${dm(c.lat, 'N', 'S')}, ${dm(c.lng, 'E', 'W')}. North is at the top. ${mapDay ? `Map of ${mapDay}, printed` : 'Printed'} ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.${version ? ` Offline Atlas ${version}.` : ''}`;
