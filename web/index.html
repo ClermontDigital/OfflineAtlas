@@ -14,6 +14,12 @@
 <script defer src="atlas.js"></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rose" viewBox="0 0 140 140">
+  <circle cx="70" cy="70" r="46.5" fill="var(--rose-paper)" fill-opacity=".72" stroke="var(--rose-ink)" stroke-width="1.6"/><circle cx="70" cy="70" r="39" fill="none" stroke="var(--rose-ink)" stroke-width=".8"/>
+  <path d="M70.0 29.5L70.0 25.0M77.3 28.6L77.8 25.7M84.4 30.5L85.4 27.7M90.2 34.9L92.5 31.0M97.0 37.8L98.9 35.5M102.2 43.0L104.5 41.1M105.1 49.8L109.0 47.5M109.5 55.6L112.3 54.6M111.4 62.7L114.3 62.2M110.5 70.0L115.0 70.0M111.4 77.3L114.3 77.8M109.5 84.4L112.3 85.4M105.1 90.2L109.0 92.5M102.2 97.0L104.5 98.9M97.0 102.2L98.9 104.5M90.2 105.1L92.5 109.0M84.4 109.5L85.4 112.3M77.3 111.4L77.8 114.3M70.0 110.5L70.0 115.0M62.7 111.4L62.2 114.3M55.6 109.5L54.6 112.3M49.8 105.1L47.5 109.0M43.0 102.2L41.1 104.5M37.8 97.0L35.5 98.9M34.9 90.3L31.0 92.5M30.5 84.4L27.7 85.4M28.6 77.3L25.7 77.8M29.5 70.0L25.0 70.0M28.6 62.7L25.7 62.2M30.5 55.6L27.7 54.6M34.9 49.8L31.0 47.5M37.8 43.0L35.5 41.1M43.0 37.8L41.1 35.5M49.7 34.9L47.5 31.0M55.6 30.5L54.6 27.7M62.7 28.6L62.2 25.7" stroke="var(--rose-ink)" stroke-width="1"/>
+  <g stroke="var(--rose-ink)" stroke-width=".9" stroke-linejoin="round"><path d="M70 70L95.5 44.5L73.8 60.8ZM70 70L95.5 95.5L79.2 73.8ZM70 70L44.5 95.5L66.2 79.2ZM70 70L44.5 44.5L60.8 66.2Z" fill="var(--rose-paper)"/><path d="M70 70L95.5 44.5L79.2 66.2ZM70 70L95.5 95.5L73.8 79.2ZM70 70L44.5 95.5L60.8 73.8ZM70 70L44.5 44.5L66.2 60.8Z" fill="var(--rose-ink)"/><path d="M70 70L70.0 20.0L61.5 61.5ZM70 70L120.0 70.0L78.5 61.5ZM70 70L70.0 120.0L78.5 78.5ZM70 70L20.0 70.0L61.5 78.5Z" fill="var(--rose-paper)"/><path d="M70 70L70.0 20.0L78.5 61.5ZM70 70L120.0 70.0L78.5 78.5ZM70 70L70.0 120.0L61.5 78.5ZM70 70L20.0 70.0L61.5 61.5Z" fill="var(--rose-point)"/></g>
+  <g fill="var(--rose-ink)" stroke="var(--rose-paper)" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round" text-anchor="middle" font-family="Cinzel, 'Times New Roman', serif" font-weight="700"><text x="70" y="17" font-size="20">N</text><text x="130" y="75" font-size="14">E</text><text x="70" y="136" font-size="14">S</text><text x="10" y="75" font-size="14">W</text></g>
+</symbol></svg>
 <div class="app">
   <header class="bar">
     <div class="brand"><img src="img/disc.svg" alt="" width="46" height="46"><h1>Offline Atlas</h1><span class="edition" id="edition"></span></div>
@@ -40,6 +46,7 @@
       <div class="ruler top" aria-hidden="true"></div><div class="ruler bottom" aria-hidden="true"></div>
       <div class="ruler left" aria-hidden="true"></div><div class="ruler right" aria-hidden="true"></div>
       <div id="map" role="application" aria-label="Map"></div>
+      <svg class="rose" role="img" aria-label="Compass: north is at the top"><use href="#rose"/></svg>
       <p class="notice" id="notice" role="status" hidden></p>
     </div>
 
@@ -88,7 +95,7 @@
   <header><img src="img/disc.svg" alt=""><b class="sheet-title">Offline Atlas</b><span id="sheet-place"></span><span id="sheet-grid"></span></header>
   <div class="sheet-plate">
     <div class="ruler top"></div><div class="ruler bottom"></div><div class="ruler left"></div><div class="ruler right"></div>
-    <div class="sheet-map"><img id="sheet-img" alt=""><div class="sheet-scale"><i id="sheet-bar"></i><b id="sheet-scale"></b></div></div>
+    <div class="sheet-map"><img id="sheet-img" alt=""><div class="sheet-scale"><i id="sheet-bar"></i><b id="sheet-scale"></b></div><svg class="rose"><use href="#rose"/></svg></div>
   </div>
   <p id="sheet-facts"></p>
   <div id="sheet-key"></div>

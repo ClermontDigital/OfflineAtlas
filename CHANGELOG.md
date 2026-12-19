@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 (19 December 2026)
+
+- A compass rose on the map and on printed pages, in the colours of whichever map you're using
+
 ## 1.2.0 (19 December 2026)
 
 - The Finder knows road, street and lane names, and says which town each one is near. Short forms such as "george st"

@@ -153,8 +153,10 @@
     for (const k of dl.querySelectorAll('.road')) { k.style.setProperty('--a', C[k.dataset.ink]); k.style.setProperty('--b', C[`${k.dataset.ink}Edge`]); }
     for (const [v, c] of Object.entries({ track: C.track, rail: C.rail, river: C.river, border: C.border, bg: C.dark ? C.sea : C.paper, ink: C.ink })) dl.style.setProperty(`--k-${v}`, c);
   };
+  const paintRose = (el, C) => { for (const [v, c] of Object.entries({ ink: C.ink, paper: C.paper, point: C.red })) el.style.setProperty(`--rose-${v}`, c); };
   function inks() {
     const C = atlasLooks[look];
+    paintRose(document.querySelector('.plate'), C);
     document.documentElement.style.setProperty('--sea', C.sea); document.documentElement.classList.toggle('dark', !!C.dark);
     for (const b of lookButtons) b.setAttribute('aria-pressed', b.value === look);
     paintKey(document.querySelector('#key dl'), C);
@@ -286,6 +288,7 @@
     const sq = (lon, lat) => gridRef(Math.min(E - 1e-6, Math.max(W, lon)), Math.max(S + 1e-6, Math.min(N, lat))), a = sq(b.getWest(), b.getNorth()), z = sq(b.getEast(), b.getSouth());
     $('sheet-grid').textContent = a === z ? `Grid square ${a}` : `Grid squares ${a} to ${z}`;
     $('sheet-facts').textContent = `Centre ${dm(c.lat, 'N', 'S')}, ${dm(c.lng, 'E', 'W')}. North is at the top. ${mapDay ? `Map of ${mapDay}, printed` : 'Printed'} ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.${version ? ` Offline Atlas ${version}.` : ''}`;
+    paintRose(sheet, C);
     const key = document.createElement('div');
     for (const dt of document.querySelectorAll('#key dt')) { const pair = document.createElement('span'); pair.append(...dt.cloneNode(true).childNodes, dt.nextElementSibling.textContent); key.append(pair); }
     paintKey(key, C); $('sheet-key').replaceChildren(key);
