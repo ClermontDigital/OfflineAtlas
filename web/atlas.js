@@ -5,7 +5,7 @@
   const embed = params.has('embed');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const json = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [cfg, towns, tiles] = await Promise.all([json('atlas.config.json'), json('places/towns.json'), json('tiles/index.json')]);
+  const [cfg, towns, tiles, app, edition] = await Promise.all(['atlas.config.json', 'places/towns.json', 'tiles/index.json', 'version.json', 'places/edition.json'].map(json));
   cfg.towns = towns;
   const [W, S, E, N] = cfg.bounds;
   const cell = cfg.cell;
@@ -21,6 +21,14 @@
   $('edition').textContent = `of ${cfg.region}`;
   $('splash-sub').textContent = `The complete map of ${cfg.region}, no internet required`;
   document.title = `Offline Atlas of ${cfg.region}`;
+
+  // which copy this is, so two of them can be compared with no internet
+  const day = (iso, opts = { day: 'numeric', month: 'long', year: 'numeric' }) => { const d = new Date(`${iso}T12:00`); return iso && !isNaN(d) ? d.toLocaleDateString('en-AU', opts) : ''; };
+  const version = app?.version || '', mapDay = day(edition?.map);
+  const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  $('splash-edition').textContent = [version && `Version ${version}`, mapDay && `map of ${day(edition.map, { month: 'long', year: 'numeric' })}`].filter(Boolean).join(', ');
+  $('about').replaceChildren(...[['Atlas version', version], ['Map', mapDay], ['Place names downloaded', day(edition?.places)], ['Satellite pictures downloaded', tiles?.includes('satellite') && day(edition?.satellite)]].filter(([, v]) => v).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = v; li.append(`${k}: `, b); return li; }));
+  if (edition?.latest && version && newer(edition.latest, version)) $('about').append(Object.assign(document.createElement('li'), { textContent: `Version ${edition.latest} is out. The README says how to update.` }));
 
   cfg.graticule = { type: 'FeatureCollection', features: [] };
   const dense = (a, b, f) => Array.from({ length: 25 }, (_, i) => f(a + ((b - a) * i) / 24));
@@ -252,7 +260,7 @@
     $('sheet-place').textContent = inView(found) ? [found.name, found.state].filter(Boolean).join(', ') : m.getZoom() < 5 || !biggest ? cfg.region : `${biggest} and around`;
     const sq = (lon, lat) => gridRef(Math.min(E - 1e-6, Math.max(W, lon)), Math.max(S + 1e-6, Math.min(N, lat))), a = sq(b.getWest(), b.getNorth()), z = sq(b.getEast(), b.getSouth());
     $('sheet-grid').textContent = a === z ? `Grid square ${a}` : `Grid squares ${a} to ${z}`;
-    $('sheet-facts').textContent = `Centre ${dm(c.lat, 'N', 'S')}, ${dm(c.lng, 'E', 'W')}. North is at the top. Printed ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+    $('sheet-facts').textContent = `Centre ${dm(c.lat, 'N', 'S')}, ${dm(c.lng, 'E', 'W')}. North is at the top. ${mapDay ? `Map of ${mapDay}, printed` : 'Printed'} ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.${version ? ` Offline Atlas ${version}.` : ''}`;
     const key = document.createElement('div');
     for (const dt of document.querySelectorAll('#key dt')) { const pair = document.createElement('span'); pair.append(...dt.cloneNode(true).childNodes, dt.nextElementSibling.textContent); key.append(pair); }
     paintKey(key, C); $('sheet-key').replaceChildren(key);

@@ -64,7 +64,7 @@ h1 { margin: 0; font: 700 30px/1 var(--title); letter-spacing: .02em; white-spac
 #key { overflow: auto; }
 #key dl { display: grid; grid-template-columns: 44px 1fr; gap: 9px 10px; align-items: center; margin: 0 0 12px; padding: 12px 10px; background: var(--k-bg, var(--paper)); color: var(--k-ink, inherit); box-shadow: var(--in); }
 #key dt, #key dd { margin: 0; display: flex; justify-content: flex-start; align-items: center; } #key dt { justify-content: center; }
-#key p { margin: 0 0 10px; } .credit { font-size: 12.5px; color: #3d392c; }
+#key h3 { margin: 0 0 4px; font-size: 14px; } #about { list-style: none; margin: 0 0 12px; padding: 0; } #key p { margin: 0 0 10px; } .credit { font-size: 12.5px; color: #3d392c; }
 .k { display: block; width: 40px; height: 7px; } .k.road { background: var(--a); border: solid var(--b); border-width: 1.5px 0; }
 .k.track { height: 0; border-top: 2px dashed var(--k-track); } .k.state { height: 0; border-top: 2px dashed var(--k-border); } .k.water { height: 3px; background: var(--k-river); }
 .k.rail { height: 8px; background: linear-gradient(var(--k-rail) 0 0) center/100% 2px no-repeat, repeating-linear-gradient(90deg, var(--k-rail) 0 2px, transparent 2px 8px); }
@@ -82,10 +82,11 @@ h1 { margin: 0; font: 700 30px/1 var(--title); letter-spacing: .02em; white-spac
 .dark .maplibregl-ctrl-scale { color: #fff !important; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
 .maplibregl-ctrl-attrib { display: none; }
 
-.splash { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 11vh 20px 10vh; border: 0; background: none; cursor: pointer; text-align: center; }
+.splash { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 11vh 20px 6.5vh; border: 0; background: none; cursor: pointer; text-align: center; }
 .splash-title { font: 700 clamp(38px, 10vw, 104px)/1 var(--title); color: var(--gold); text-shadow: -1px -1px 0 #fff0b8, 1px 1px 0 var(--gold-dk), 2px 2px 0 var(--gold-dk), 3px 3px 0 #4a2f04, 4px 4px 0 #4a2f04, 8px 8px 0 rgba(0,0,0,.55); }
 .splash-sub { order: 3; font: italic clamp(20px, 3.4vw, 34px)/1.2 var(--book); color: #fff; text-shadow: 2px 2px 0 #000; }
 .splash-go { order: 4; margin-top: 14px; padding: 13px 26px; background: var(--putty); box-shadow: var(--out), 0 0 0 1px var(--dk); font: 700 16px var(--ui); }
+.splash-edition { order: 5; margin-top: 12px; min-height: 1.3em; font: 14px var(--ui); color: #c9d6d4; text-shadow: 1px 1px 0 #000; }
 .splash:focus-visible { outline: 0; } .splash:focus-visible .splash-go { outline: 2px dotted var(--ink); outline-offset: -7px; } .splash:active .splash-go { box-shadow: var(--in); }
 .splash::after { content: ''; flex: 1; }
 .splash-title { order: 0; } .splash::after { order: 1; }

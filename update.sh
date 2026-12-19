@@ -82,3 +82,13 @@ if [ "${ATLAS_SATELLITE:-no}" = yes ] && { [ -n "$FORCE" ] || [ ! -f $photos ]; 
   mv data/satellite/satellite.versatiles $photos
   say "Satellite: $(($(bytes $photos) / 1048576)) MB ready. Restart the container to use it: docker compose restart"
 fi
+
+# what this copy is, for the page to show: the dates of its map, place names and pictures
+day() { date -r "$1" +%F 2>/dev/null || true; }
+mapday=$(awk '{ m = index("JanFebMarAprMayJunJulAugSepOctNovDec", $3); if (m && $4 > 2000) printf "%04d-%02d-%02d", $4, (m + 2) / 3, $2 }' $map.build 2>/dev/null || true)
+mapday=${mapday:-$(day $map)}
+# is there a newer Offline Atlas? (fine if there's no internet to ask)
+latest=$(curl -fsS -m 15 https://api.github.com/repos/ClermontDigital/OfflineAtlas/releases/latest 2>/dev/null | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9.]*\)".*/\1/p' || true)
+printf '{"map":"%s","places":"%s","satellite":"%s","latest":"%s"}\n' "$mapday" "$(day data/places/places.tsv)" "$([ -f $photos ] && day $photos)" "$latest" > data/edition.new
+mv data/edition.new data/places/edition.json
+say "Offline Atlas $(sed 's/[^0-9.]//g' web/version.json), map of $mapday${latest:+, newest version is $latest}"

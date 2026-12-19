@@ -97,7 +97,22 @@ Names are drawn in Latin, Greek and Cyrillic letters. Other scripts need more fo
 15 2 * * 0  cd /path/to/OfflineAtlas && ./update.sh && docker compose restart
 ```
 
+To update the atlas itself, run `git pull`, then `./update.sh` and `docker compose up -d --force-recreate`. `update.sh`
+asks GitHub for the newest version number and tells you if yours is older. The page itself never asks.
+
 The container's version is pinned, so the atlas you tested is the one you'll have when you need it.
+
+### Update a copy that has no internet
+
+Each copy shows its version and the date of its map on the opening screen, in the **Key** and on every printed page,
+so you can tell which of two copies is newer. To bring an old one up to date:
+
+1. On the newer one, copy the whole `OfflineAtlas` folder to a USB drive. Format the drive as exFAT or ext4:
+   FAT32 can't hold a file over 4 GB, and some maps are bigger than that.
+2. On the older one, run `docker compose down`, copy the folder over the top, and run `docker compose up -d`.
+
+If the container image isn't on that computer yet, save it to the drive too with
+`docker save versatiles/versatiles:v5.18.1-alpine -o versatiles.tar`, and load it with `docker load -i versatiles.tar`.
 
 ## On a Home Assistant dashboard
 

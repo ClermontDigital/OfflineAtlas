@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (19 December 2026)
+
+- Every copy shows its version and the date of its map, place names and satellite pictures: on the opening screen, in
+  the Key and on printed pages
+- `update.sh` says when a newer Offline Atlas is out
+- How to update a copy that has no internet, from a USB drive
+
 ## 1.0.0 (19 December 2026)
 
 First release.
