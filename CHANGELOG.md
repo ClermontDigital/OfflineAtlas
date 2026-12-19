@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 (20 December 2026)
+
+- The Finder opens quickly on a small NAS. The server was squeezing the place list as small as it could for every
+  browser, which could leave the Finder stuck on "Opening the index." To get this on a copy you already have, update
+  the files and restart the container
+
 ## 1.3.0 (19 December 2026)
 
 - A compass rose on the map and on printed pages, in the colours of whichever map you're using

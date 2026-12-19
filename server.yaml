@@ -4,6 +4,8 @@ server:
   port: 8080
   # the map changes every few months, so browsers keep tiles for a day, not weeks
   cache_control: public, max-age=86400
+  # squeeze files quickly rather than as small as possible: the hardest setting takes a small NAS many seconds a file
+  minimal_recompression: true
 
 static:
   - src: /atlas/web
