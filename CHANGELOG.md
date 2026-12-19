@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 (20 December 2026)
+
+- `update.sh` carries on from where it stopped when the connection drops or stalls partway through a big download,
+  instead of starting that run again or giving up
+
 ## 1.3.1 (20 December 2026)
 
 - The Finder opens quickly on a small NAS. The server was squeezing the place list as small as it could for every

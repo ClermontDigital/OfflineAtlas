@@ -17,7 +17,22 @@ map=data/osm-vector.mbtiles
 url="https://download.geofabrik.de/$REGION/${REGION##*/}-shortbread-1.0.mbtiles"
 
 say() { echo "$(date '+%F %T') $*"; }
-get() { curl -fSL -C - --connect-timeout 30 --retry 5 --retry-delay 20 ${RATE:+--limit-rate "$RATE"} ${ATLAS_MAX_TIME:+--max-time "$ATLAS_MAX_TIME"} ${ATLAS_QUIET:+-s} -o "$2" "$1"; }
+# carries on from where it stopped after a dropped connection, and gives up after five tries that bring nothing
+# (curl's own --retry throws away what that run has downloaded, which hurts with files this big)
+get() {
+  fails=0; stop=${ATLAS_MAX_TIME:+$(($(date +%s) + ATLAS_MAX_TIME))}
+  while :; do
+    had=$(held "$2"); rc=0
+    curl -fSL -C - --connect-timeout 30 --speed-limit 1000 --speed-time 120 ${RATE:+--limit-rate "$RATE"} \
+      ${stop:+--max-time "$((stop - $(date +%s)))"} ${ATLAS_QUIET:+-s} -o "$2" "$1" || rc=$?
+    [ "$rc" -ne 0 ] || return 0
+    if [ "$(held "$2")" -gt "$had" ]; then fails=0; else fails=$((fails + 1)); fi
+    [ "$fails" -lt 5 ] || return "$rc"
+    [ -z "$stop" ] || [ "$((stop - $(date +%s)))" -gt 60 ] || return "$rc"
+    sleep 20
+  done
+}
+held() { if [ -f "$1" ]; then bytes "$1"; else echo 0; fi; }
 bytes() { wc -c < "$1" | tr -d ' '; }
 # not every NAS has unzip
 unpack() {
