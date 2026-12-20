@@ -16,7 +16,7 @@ your wifi, and keep finding your way when the connection is down.
 - **Finder.** Type the name of a town, road, creek, homestead, bore, waterhole or hospital and go straight to it. The
   Australian index has about 169,000 places and 670,000 roads.
 - **Street numbers.** For Australia, an optional extra puts 10.5 million street numbers on the map and lets the Finder
-  take a full address, such as "12 George St Dubbo".
+  take a full address, such as "120 Talbragar St Dubbo".
 - **Grid squares.** Letters and numbers around the edge, like a printed atlas, so "we're in S7" works over a radio.
 - **Measure** the distance between points in a straight line.
 - **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date.

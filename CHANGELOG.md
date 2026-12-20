@@ -7,7 +7,7 @@
 
 ## 1.4.0 (20 December 2026)
 
-- Street numbers on the map, and full addresses in the Finder: "12 George St Dubbo", with units, lots and ranges. When
+- Street numbers on the map, and full addresses in the Finder: "120 Talbragar St Dubbo", with units, lots and ranges. When
   a number isn't listed, it offers the closest one on that street. It's an optional extra for Australia, with 10.5
   million numbers from G-NAF, the national address file: set `ATLAS_NUMBERS=yes` in `.env` and run `update.sh`
 - Every copy says which release of the address file it has, in the Key and on printed pages. `update.sh` fetches a newer
