@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 (20 December 2026)
+
+- Street numbers and satellite pictures show up as soon as you add them. A browser that had opened the atlas before
+  could go on leaving them out for up to four weeks
+
 ## 1.4.0 (20 December 2026)
 
 - Street numbers on the map, and full addresses in the Finder: "12 George St Dubbo", with units, lots and ranges. When

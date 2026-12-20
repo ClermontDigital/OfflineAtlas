@@ -126,7 +126,7 @@ if [ "${ATLAS_NUMBERS:-no}" = yes ]; then
     get "$from" "$pack"
     if [ "$( (sha256sum "$pack" 2>/dev/null || shasum -a 256 "$pack") | cut -c1-64)" != "$sum" ]; then rm -f "$pack"; say "Street numbers: the download isn't right, run this again"; exit 1; fi
     rm -rf data/numbers.new data/numbers.old; mkdir -p data/numbers.new data/numbers.old
-    tar xzf "$pack" -C data/numbers.new
+    tar xzof "$pack" -C data/numbers.new
     [ ! -d data/places/streets ] || mv data/places/streets data/numbers.old/
     mv data/numbers.new/streets data/places/streets
     mv data/numbers.new/numbers.mbtiles data/numbers.new/ABOUT-THE-NUMBERS.txt data/

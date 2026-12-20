@@ -4,7 +4,8 @@
   const params = new URLSearchParams(location.search);
   const embed = params.has('embed');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const json = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // always ask the server: it lets browsers keep the list of maps for a month, which would hide one that's been added since
+  const json = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [cfg, towns, tiles, app, edition] = await Promise.all(['atlas.config.json', 'places/towns.json', 'tiles/index.json', 'version.json', 'places/edition.json'].map(json));
   const numbered = tiles?.includes('numbers') ? await json('places/numbers.json') : null;
   cfg.towns = towns; cfg.numbers = !!numbered;
@@ -224,7 +225,7 @@
   async function readTile(x, y) {
     const id = `${x}/${y}`;
     if (numberTiles.size > 60) numberTiles.clear();
-    if (!numberTiles.has(id)) numberTiles.set(id, fetch(`tiles/numbers/14/${id}`).then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0))).then((buffer) => {
+    if (!numberTiles.has(id)) numberTiles.set(id, fetch(`tiles/numbers/14/${id}`, { cache: 'no-cache' }).then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0))).then((buffer) => {
       const bytes = new Uint8Array(buffer), utf8 = new TextDecoder(), points = [];
       const varint = (s) => { let v = 0, m = 1, b; do { b = bytes[s.i++]; v += (b & 127) * m; m *= 128; } while (b > 127); return v; };
       const each = (from, to, fn) => { const s = { i: from }; while (s.i < to) { const k = varint(s), n = varint(s); if ((k & 7) === 2) { fn(k >> 3, s.i, s.i + n); s.i += n; } } };
