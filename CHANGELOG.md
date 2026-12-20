@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 (20 December 2026)
+
+- Street numbers on the map, and full addresses in the Finder: "12 George St Dubbo", with units, lots and ranges. When
+  a number isn't listed, it offers the closest one on that street. It's an optional extra for Australia, with 10.5
+  million numbers from G-NAF, the national address file: set `ATLAS_NUMBERS=yes` in `.env` and run `update.sh`
+- Every copy says which release of the address file it has, in the Key and on printed pages. `update.sh` fetches a newer
+  set when one is published, and the Key says when a newer address file is out
+- Anywhere else, or with that switched off, the map draws the street numbers that are in OpenStreetMap
+- On a phone, a long message under the map no longer makes the page wider than the screen
+
 ## 1.3.2 (20 December 2026)
 
 - `update.sh` carries on from where it stopped when the connection drops or stalls partway through a big download,

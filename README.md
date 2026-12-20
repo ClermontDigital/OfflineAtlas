@@ -15,13 +15,15 @@ your wifi, and keep finding your way when the connection is down.
   want them.
 - **Finder.** Type the name of a town, road, creek, homestead, bore, waterhole or hospital and go straight to it. The
   Australian index has about 169,000 places and 670,000 roads.
+- **Street numbers.** For Australia, an optional extra puts 10.5 million street numbers on the map and lets the Finder
+  take a full address, such as "12 George St Dubbo".
 - **Grid squares.** Letters and numbers around the edge, like a printed atlas, so "we're in S7" works over a radio.
 - **Measure** the distance between points in a straight line.
 - **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date.
 - **Latitude, longitude and scale** for wherever the pointer is.
 - **A Home Assistant card** that shows your home, people and sensors on the map.
 - **Light.** The server uses about 10 MB of memory. All of Australia is a 2.8 GB download, and the satellite pictures
-  are optional.
+  and street numbers are optional.
 - **Private.** The page never contacts anything but your own server. No accounts, no tracking, no keys.
 
 It is a map to look at and search. It doesn't work out driving directions.
@@ -74,6 +76,27 @@ satellites and show about 17 m in each pixel: you can make out paddocks, dams, c
 Roads and place names are drawn over the top. To remove them, delete `data/satellite.versatiles`, set the option back
 to `no` and restart.
 
+### Add street numbers
+
+<img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/numbers.png" alt="A street map of Dubbo with street numbers on the buildings, and the Finder listing the address that was typed in" width="720">
+
+These are for Australia only so far. Set `ATLAS_NUMBERS=yes` in `.env`, then:
+
+```sh
+./update.sh
+docker compose up -d --force-recreate
+```
+
+It's a 110 MB download that takes up about 150 MB. Street numbers appear when you zoom in close, and the Finder takes
+addresses, with units ("3/12 George St") and lots ("Lot 10 Peach Tree Road") too. On a big rural block the number is
+usually somewhere near the middle, not at the gate.
+
+The numbers come from G-NAF, the national address file, which has a new release every three months. Not every number is
+in it. When one isn't, the Finder offers the closest one on that street and says so.
+
+Without this extra, or in another country, the map draws whatever street numbers are in OpenStreetMap. Those are patchy:
+good in some cities, and almost none in small towns.
+
 ### Another country or region
 
 Set both of these in `.env` before running `update.sh`:
@@ -101,12 +124,19 @@ Names are drawn in Latin, Greek and Cyrillic letters. Other scripts need more fo
 To update the atlas itself, run `git pull`, then `./update.sh` and `docker compose up -d --force-recreate`. `update.sh`
 asks GitHub for the newest version number and tells you if yours is older. The page itself never asks.
 
+Street numbers are kept up to date separately, because the address file has its own releases:
+
+- The **Key** shows the release this copy was made from, such as "G-NAF, November 2026". So does every printed page.
+- Each run of `update.sh` looks for a newer set and downloads it if there is one, whatever the age of the old one.
+- It also checks which release of G-NAF is newest at [data.gov.au](https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf).
+  If that's newer than yours and no set has been made from it yet, the log and the **Key** both say so.
+
 The container's version is pinned, so the atlas you tested is the one you'll have when you need it.
 
 ### Update a copy that has no internet
 
 Each copy shows its version and the date of its map on the opening screen, in the **Key** and on every printed page,
-so you can tell which of two copies is newer. To bring an old one up to date:
+so you can tell which of two copies is newer. The **Key** also has the dates of the extras. To bring an old one up to date:
 
 1. On the newer one, copy the whole `OfflineAtlas` folder to a USB drive. Format the drive as exFAT or ext4:
    FAT32 can't hold a file over 4 GB, and some maps are bigger than that.
@@ -164,10 +194,26 @@ volunteers and can be wrong or out of date. Don't rely on it alone where a mista
 
 The map is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL, and
 packaged by [Geofabrik](https://download.geofabrik.de). Place names come from [GeoNames](https://www.geonames.org)
-(CC BY 4.0). The world and state outlines are from [Natural Earth](https://www.naturalearthdata.com). The atlas is
+(CC BY 4.0). Australian street numbers are from [G-NAF](https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf)
+© Geoscape Australia, licensed by the Commonwealth of Australia under the Open G-NAF End User Licence Agreement, which
+doesn't allow making mailing lists from it. The world and state outlines are from [Natural Earth](https://www.naturalearthdata.com). The atlas is
 served by [VersaTiles](https://versatiles.org), which also prepares the satellite pictures (CC BY 4.0, from
 Sentinel-2, containing modified Copernicus Sentinel data, and NASA Blue Marble), and drawn by [MapLibre GL JS](https://maplibre.org). See
 [NOTICE](NOTICE) for the licences.
+
+## Making a new set of street numbers
+
+This is for whoever looks after this repository, once a quarter. `python3 addresses.py --check` says which release of
+G-NAF is newest. `python3 addresses.py` downloads it (1.7 GB) and builds the set into `data/addresses` in a few minutes,
+with nothing to install. Then publish it as a pre-release, so it isn't taken for a new version of the atlas:
+
+```sh
+gh release create numbers-au-2026-11 --prerelease --latest=false \
+  --title "Street numbers, G-NAF November 2026" --notes-file data/addresses/pack/ABOUT-THE-NUMBERS.txt \
+  data/addresses/numbers-au.tar.gz data/addresses/numbers-au.tar.gz.sha256
+```
+
+The tag's year and month must be the release of G-NAF it was made from: that's how every copy knows whether it's behind.
 
 ## Licence
 

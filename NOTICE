@@ -28,6 +28,13 @@ Downloaded by update.sh, not included here:
   GeoNames place names
     Creative Commons Attribution 4.0: https://www.geonames.org
 
+  Street numbers (only if you switch them on; some are visible in the pictures in images/)
+    G-NAF (c) Geoscape Australia, licensed by the Commonwealth of Australia under the Open Geo-coded National Address
+    File (G-NAF) End User Licence Agreement: https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf
+    Changed by addresses.py: only each address's number, street, suburb, state, postcode and position are kept, and
+    the units of a building are merged into one number. Don't use it to make mailing lists: the licence doesn't allow
+    it unless each address has been checked against another source. It comes with no warranty.
+
   Satellite pictures, prepared by VersaTiles (only if you switch them on; the small preview in
   web/img/look-satellite.jpg and the pictures in images/ are included)
     Creative Commons Attribution 4.0: https://versatiles.org/sources/

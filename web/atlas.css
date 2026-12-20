@@ -12,7 +12,7 @@
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { font: 14px/1.35 var(--ui); color: var(--ink); background: var(--teal) url(img/marble.png); }
 button, input { font: inherit; color: inherit; border-radius: 0; }
-.app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.app { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.5); }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }

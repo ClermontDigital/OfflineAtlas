@@ -3,8 +3,8 @@ services:
     # pinned on purpose: an offline map should keep working the way it did when you tested it
     image: versatiles/versatiles:v5.18.1-alpine
     container_name: offline-atlas
-    # the satellite pictures are an extra: served when they've been downloaded, left out when they haven't
-    entrypoint: ["/sbin/tini", "--", "/bin/sh", "-c", "exec versatiles serve --config /atlas/server.yaml $$(ls /atlas/data/satellite.versatiles 2>/dev/null)"]
+    # the satellite pictures and the street numbers are extras: served when they've been downloaded, left out when they haven't
+    entrypoint: ["/sbin/tini", "--", "/bin/sh", "-c", "exec versatiles serve --config /atlas/server.yaml $$(ls /atlas/data/satellite.versatiles /atlas/data/numbers.mbtiles 2>/dev/null)"]
     ports:
       - "${ATLAS_PORT:-8095}:8080"
     volumes:

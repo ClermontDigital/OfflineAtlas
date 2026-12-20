@@ -8,7 +8,7 @@
     wood: '#b9d3a0', grass: '#dfe6b4', sand: '#f3e2ae', rock: '#ddd3c0', wet: '#c4dccb', town: '#ecd9b8', park: '#c6dca6', site: '#f3cdbb',
     building: '#d9b98f', buildingEdge: '#8f6f45', red: '#c9302c', redEdge: '#7d1713', orange: '#eb9b34', orangeEdge: '#9a5a10',
     yellow: '#fbe07a', yellowEdge: '#977a1e', pale: '#fff3a8', paleEdge: '#a08a3a', minor: '#fffdf3', minorEdge: '#a8987a', track: '#7a5f38',
-    river: '#4f97bf', stream: '#6aa9ca', rail: '#33302a', runway: '#b7ab94', border: '#8a3d7c', grid: '#3d7fa6', poi: '#4a1d17', measure: '#b3001b', state: '#7a2f6c', shield: '#1d5a33', label: SANS, strong: BOLD,
+    river: '#4f97bf', stream: '#6aa9ca', rail: '#33302a', runway: '#b7ab94', border: '#8a3d7c', grid: '#3d7fa6', poi: '#4a1d17', measure: '#b3001b', state: '#7a2f6c', number: '#3f2a12', shield: '#1d5a33', label: SANS, strong: BOLD,
   };
   // each look is the same map in different inks; anything left out stays as it is in the atlas
   const LOOKS = {
@@ -25,12 +25,12 @@
       wood: '#17301f', grass: '#1c2c22', sand: '#322d20', rock: '#282c31', wet: '#16312f', town: '#263442', park: '#1a3724', site: '#3a2b32',
       building: '#35475a', buildingEdge: '#506680', red: '#d9542f', redEdge: '#541c0c', orange: '#cf8a30', orangeEdge: '#4f320d',
       yellow: '#a8893a', yellowEdge: '#403412', pale: '#857746', paleEdge: '#353018', minor: '#56697d', minorEdge: '#1c2833', track: '#93805a',
-      river: '#2f6a94', stream: '#295a7d', rail: '#9aa9b8', runway: '#4a5563', border: '#bd86b0', grid: '#5d86a6', poi: '#f0c9b4', measure: '#ff6b7d', state: '#d3a3c8',
+      river: '#2f6a94', stream: '#295a7d', rail: '#9aa9b8', runway: '#4a5563', border: '#bd86b0', grid: '#5d86a6', poi: '#f0c9b4', measure: '#ff6b7d', state: '#d3a3c8', number: '#d8c9a6',
     },
     satellite: { ...atlas,
       sea: '#0b2036', seaInk: '#bfe2f7', ink: '#ffffff', paper: '#10181c', dot: '#ffffff', photo: true, dark: true,
       building: 'rgba(255,255,255,0)', buildingEdge: 'rgba(255,255,255,.4)', minor: '#f4efe0', minorEdge: '#2a2a26', track: '#f3dfae',
-      river: '#5aa9dc', stream: '#5aa9dc', rail: '#e9e9e6', border: '#f2a8e2', grid: '#cfe4f2', poi: '#ffffff', measure: '#ff6b7d', state: '#ffe9fb',
+      river: '#5aa9dc', stream: '#5aa9dc', rail: '#e9e9e6', border: '#f2a8e2', grid: '#cfe4f2', poi: '#ffffff', measure: '#ff6b7d', state: '#ffe9fb', number: '#fff1c9',
     },
   };
   const z = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
@@ -89,6 +89,7 @@
         ...(photo ? { satellite: { type: 'raster', url: `${location.origin}/tiles/satellite/tiles.json`, tileSize: 512 } } : {}),
         world: { type: 'geojson', data: `${location.origin}/world.json` },
         states: { type: 'geojson', data: `${location.origin}/states.json` },
+        ...(cfg.numbers ? { numbers: { type: 'vector', url: `${location.origin}/tiles/numbers/tiles.json`, attribution: 'G-NAF © Geoscape Australia' } } : {}),
         towns: { type: 'geojson', data: cfg.towns || { type: 'FeatureCollection', features: [] } },
         graticule: { type: 'geojson', data: cfg.graticule },
         pins: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -140,6 +141,8 @@
         text('river-name', 'water_lines_labels', kind('river', 'canal'), { 'symbol-placement': 'line', 'text-font': SERIF, 'text-size': lin(8, 10, 14, 14), 'text-letter-spacing': 0.08 }, { 'text-color': C.seaInk }, 8),
         text('stream-name', 'water_lines_labels', kind('stream'), { 'symbol-placement': 'line', 'text-font': SERIF, 'text-size': 11 }, { 'text-color': C.seaInk }, 12),
         text('lake-name', 'water_polygons_labels', null, { 'text-font': SERIF, 'text-size': lin(7, 10, 14, 14) }, { 'text-color': C.seaInk }, 8),
+        // street numbers: the full set if it's been downloaded, otherwise whatever the map itself has
+        { ...text('street-number', 'addresses', null, { 'text-field': ['coalesce', ['get', cfg.numbers ? 'n' : 'housenumber'], ''], 'text-size': lin(16, 9.5, 18, 13), 'text-padding': 1 }, { 'text-color': C.number, 'text-halo-width': 1.1 }, 16), ...(cfg.numbers ? { source: 'numbers', 'source-layer': 'numbers' } : {}) },
         text('street-name', 'street_labels', null, { 'symbol-placement': 'line', 'text-size': lin(12, 10, 18, 15) }, {}, 12),
         { id: 'shield', type: 'symbol', source: src, 'source-layer': 'street_labels', minzoom: 7, filter: ['all', ['has', 'ref'], ['!=', ['get', 'ref'], ''], kind('motorway', 'trunk', 'primary')], layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['get', 'ref'], 'text-font': BOLD, 'text-size': 10, 'text-rotation-alignment': 'viewport', 'icon-image': 'atlas-shield', 'icon-text-fit': 'both', 'icon-text-fit-padding': [2, 4, 1, 4], 'icon-rotation-alignment': 'viewport' }, paint: { 'text-color': '#fff' } },
         // taps and toilets are everywhere in a city: signs only, and their names when you're close

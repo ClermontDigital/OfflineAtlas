@@ -3,6 +3,7 @@
 #   ./update.sh            get whatever is missing or older than 90 days
 #   ./update.sh --force    get everything again
 # With ATLAS_SATELLITE=yes in .env it also gets the satellite pictures, once.
+# With ATLAS_NUMBERS=yes it also gets street numbers, and a newer set whenever one is published.
 # An interrupted download carries on where it stopped. The old map stays in place until the new one is complete.
 set -eu
 cd "$(dirname "$0")"
@@ -106,12 +107,49 @@ if [ "${ATLAS_SATELLITE:-no}" = yes ] && { [ -n "$FORCE" ] || [ ! -f $photos ]; 
   say "Satellite: $(($(bytes $photos) / 1048576)) MB ready. Restart the container to use it: docker compose restart"
 fi
 
+# street numbers: optional. The finished set for a country is published beside the atlas, named after the release of the
+# national address file it was made from, so this copy's release and the newest one can be compared
+about=data/places/numbers.json
+release_of() { sed -n 's/.*"release": *"\([0-9-]*\)".*/\1/p' "$1" 2>/dev/null || true; }
+numbers=$(release_of $about)
+if [ "${ATLAS_NUMBERS:-no}" = yes ]; then
+  cc=$(echo "$COUNTRY" | tr 'A-Z' 'a-z')
+  out=$(curl -fsS -m 30 "https://api.github.com/repos/ClermontDigital/OfflineAtlas/releases?per_page=100" 2>/dev/null | grep -oE "\"tag_name\": *\"numbers-$cc-[0-9]{4}-[0-9]{2}\"" | grep -oE '[0-9]{4}-[0-9]{2}' | sort | tail -1 || true)
+  if [ -z "$out" ]; then say "Street numbers: no set to download for $COUNTRY just now${numbers:+, keeping $numbers}"
+  elif [ "$out" = "$numbers" ] && [ -f data/numbers.mbtiles ] && [ -z "$FORCE" ]; then say "Street numbers: up to date, address file of $numbers"
+  else
+    pack=data/numbers-$cc-$out.tar.gz
+    from=https://github.com/ClermontDigital/OfflineAtlas/releases/download/numbers-$cc-$out/numbers-$cc.tar.gz
+    say "Street numbers: downloading the set made from the $out address file${numbers:+, to replace $numbers}"
+    sum=$(curl -fsSL -m 60 "$from.sha256" | cut -c1-64)
+    [ -n "$sum" ] || { say "Street numbers: couldn't reach the download, run this again"; exit 1; }
+    get "$from" "$pack"
+    if [ "$( (sha256sum "$pack" 2>/dev/null || shasum -a 256 "$pack") | cut -c1-64)" != "$sum" ]; then rm -f "$pack"; say "Street numbers: the download isn't right, run this again"; exit 1; fi
+    rm -rf data/numbers.new data/numbers.old; mkdir -p data/numbers.new data/numbers.old
+    tar xzf "$pack" -C data/numbers.new
+    [ ! -d data/places/streets ] || mv data/places/streets data/numbers.old/
+    mv data/numbers.new/streets data/places/streets
+    mv data/numbers.new/numbers.mbtiles data/numbers.new/ABOUT-THE-NUMBERS.txt data/
+    mv data/numbers.new/numbers.json $about
+    rm -rf data/numbers.new data/numbers.old "$pack"
+    numbers=$(release_of $about)
+    say "Street numbers: $(sed -n 's/.*"numbers": *\([0-9]*\).*/\1/p' $about) ready, from the $numbers address file. Restart the container to use them: docker compose up -d --force-recreate"
+  fi
+fi
+# is there a newer national address file than this copy's? Australia's is G-NAF, four times a year
+addressfile=
+if [ -n "$numbers" ] && [ "$COUNTRY" = AU ]; then
+  addressfile=$(curl -fsS -m 30 "https://data.gov.au/data/api/3/action/package_show?id=19432f89-dc3a-4ef3-b943-5326ef1dbecc" 2>/dev/null | grep -oE '[A-Z]{3,9} 20[0-9]{2} - Geoscape G-NAF - GDA2020' |
+    awk '{ m = index("JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC", substr($1, 1, 3)); if (m) printf "%s-%02d\n", $2, (m + 2) / 3 }' | sort | tail -1 || true)
+  if [ -n "$addressfile" ] && [ "$addressfile" != "$numbers" ]; then say "Street numbers: the $addressfile address file is out, and this copy has $numbers. It updates when a set made from the new one is published"; fi
+fi
+
 # what this copy is, for the page to show: the dates of its map, place names and pictures
 day() { date -r "$1" +%F 2>/dev/null || true; }
 mapday=$(awk '{ m = index("JanFebMarAprMayJunJulAugSepOctNovDec", $3); if (m && $4 > 2000) printf "%04d-%02d-%02d", $4, (m + 2) / 3, $2 }' $map.build 2>/dev/null || true)
 mapday=${mapday:-$(day $map)}
 # is there a newer Offline Atlas? (fine if there's no internet to ask)
 latest=$(curl -fsS -m 15 https://api.github.com/repos/ClermontDigital/OfflineAtlas/releases/latest 2>/dev/null | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9.]*\)".*/\1/p' || true)
-printf '{"map":"%s","places":"%s","satellite":"%s","latest":"%s"}\n' "$mapday" "$(day data/places/places.tsv)" "$([ -f $photos ] && day $photos)" "$latest" > data/edition.new
+printf '{"map":"%s","places":"%s","satellite":"%s","latest":"%s","addressFile":"%s"}\n' "$mapday" "$(day data/places/places.tsv)" "$([ -f $photos ] && day $photos)" "$latest" "$addressfile" > data/edition.new
 mv data/edition.new data/places/edition.json
-say "Offline Atlas $(sed 's/[^0-9.]//g' web/version.json), map of $mapday${latest:+, newest version is $latest}"
+say "Offline Atlas $(sed 's/[^0-9.]//g' web/version.json), map of $mapday${numbers:+, street numbers of $numbers}${latest:+, newest version is $latest}"

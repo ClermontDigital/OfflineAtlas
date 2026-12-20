@@ -1,5 +1,5 @@
 /* Offline Atlas card for Home Assistant. https://github.com/ClermontDigital/OfflineAtlas */
-const VERSION = '1.3.2';
+const VERSION = '1.4.0';
 const PUTTY = '#cbc5b2', INK = '#1d1b16';
 
 class OfflineAtlasCard extends HTMLElement {
