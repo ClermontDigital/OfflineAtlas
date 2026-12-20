@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 (20 December 2026)
+
+- A printed page for an address has the town in its title
+- New pictures in the README
+
 ## 1.4.1 (20 December 2026)
 
 - Street numbers and satellite pictures show up as soon as you add them. A browser that had opened the atlas before

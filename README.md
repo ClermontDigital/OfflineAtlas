@@ -37,7 +37,7 @@ inks, so they take no extra room. The satellite map is a separate download that 
 
 ## Print a page
 
-<img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/print.png" alt="A printed landscape page: a street map of Dubbo in a ruled frame with grid letters, a scale bar, the centre's latitude and longitude, the date and a key" width="720">
+<img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/print.png" alt="A printed landscape page headed 120 Talbragar Street, Dubbo: a pin on the building, street numbers around it, a ruled frame with grid letters, a scale bar, a compass, the date and a key" width="720">
 
 Move the map to what you want on paper and choose **Print**, or press Ctrl+P (Cmd+P on a Mac). You get one landscape
 page, A4 or Letter, drawn again at about 300 dpi rather than copied from the screen. Pins and measured lines are
@@ -123,6 +123,8 @@ Names are drawn in Latin, Greek and Cyrillic letters. Other scripts need more fo
 
 To update the atlas itself, run `git pull`, then `./update.sh` and `docker compose up -d --force-recreate`. `update.sh`
 asks GitHub for the newest version number and tells you if yours is older. The page itself never asks.
+
+<img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/key.png" alt="The Key open beside a street map. Under This copy it lists the atlas version, the date of the map, and street numbers from G-NAF, November 2026" width="720">
 
 Street numbers are kept up to date separately, because the address file has its own releases:
 

@@ -279,7 +279,7 @@
       const exact = best[0] < 0.5, p = best[1];
       // not every number is listed: offer the closest one, but only on the very street they named
       if (!exact && (!whole || best[0] > 60)) return null;
-      return { score: score + (exact ? 0 : sure ? 2 : 50), exact, sure, name: `${p.number} ${s.name}`, code: 'ADDRESS', kind: `${exact ? '' : `Closest number listed to ${lot ? 'lot ' : ''}${wanted}${letter}. `}${s.suburb}`, near: '', state: [s.state, s.post].filter(Boolean).join(' '), lat: p.lat, lon: p.lon, pop: 0 };
+      return { score: score + (exact ? 0 : sure ? 2 : 50), exact, sure, name: `${p.number} ${s.name}`, code: 'ADDRESS', kind: `${exact ? '' : `Closest number listed to ${lot ? 'lot ' : ''}${wanted}${letter}. `}${s.suburb}`, suburb: s.suburb, near: '', state: [s.state, s.post].filter(Boolean).join(' '), lat: p.lat, lon: p.lon, pop: 0 };
     }));
     const good = found.filter(Boolean).sort((a, b) => a.score - b.score), right = good.some((p) => p.exact);
     return good.filter((p) => p.exact || p.sure || !right).slice(0, right ? 12 : 3);
@@ -370,7 +370,7 @@
     const layers = ['towns', 'capital', 'city', 'town', 'village', 'suburb', 'hamlet'].filter((id) => m.getLayer(id));
     const size = (f) => +(f.properties.population ?? f.properties.pop ?? 0);
     const biggest = m.queryRenderedFeatures({ layers }).sort((x, y) => size(y) - size(x))[0]?.properties.name;
-    $('sheet-place').textContent = inView(found) ? [found.name, found.near ? `near ${found.near}` : found.state].filter(Boolean).join(', ') : m.getZoom() < 5 || !biggest ? cfg.region : `${biggest} and around`;
+    $('sheet-place').textContent = inView(found) ? [found.name, found.suburb, found.near ? `near ${found.near}` : found.state].filter(Boolean).join(', ') : m.getZoom() < 5 || !biggest ? cfg.region : `${biggest} and around`;
     const sq = (lon, lat) => gridRef(Math.min(E - 1e-6, Math.max(W, lon)), Math.max(S + 1e-6, Math.min(N, lat))), a = sq(b.getWest(), b.getNorth()), z = sq(b.getEast(), b.getSouth());
     $('sheet-grid').textContent = a === z ? `Grid square ${a}` : `Grid squares ${a} to ${z}`;
     $('sheet-facts').textContent = `Centre ${dm(c.lat, 'N', 'S')}, ${dm(c.lng, 'E', 'W')}. North is at the top. ${mapDay ? `Map of ${mapDay}, printed` : 'Printed'} ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.${numbersFrom && m.getZoom() >= 16 ? ` Street numbers from ${numbersFrom}.` : ''}${version ? ` Offline Atlas ${version}.` : ''}`;
