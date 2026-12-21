@@ -4,6 +4,11 @@
   "version": "1.6.0",
   "description": "A complete map of Australia that works without the internet, with directions.",
   "homepage": "https://github.com/ClermontDigital/OfflineAtlas",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ClermontDigital/OfflineAtlas.git",
+    "directory": "desktop"
+  },
   "author": "Clermont Digital",
   "license": "Apache-2.0",
   "private": true,
@@ -27,6 +32,7 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "publish": null,
     "files": [
       "main.js",
       "sidecars.js",
