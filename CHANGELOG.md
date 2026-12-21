@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 (22 December 2026)
+
+- An app for a Mac (Apple silicon, macOS 15 or later) or a Windows PC (64-bit Windows 10 or 11), for Australia. It
+  runs the map and directions on that computer alone, with no server or Docker, and downloads its maps the first time
+  it opens: the map, and as many of the extras (directions, street numbers, satellite pictures) as you tick.
+  **Download and Update Maps** in the menu keeps them up to date. The installers are on each release, built by a new
+  workflow, and the README says how to install them
+- In the app, the page's messages about directions and new versions say what to do in the app
 ## 1.5.0 (21 December 2026)
 
 - Directions: car, walking and bike routes between two places or more, worked out on your own server by Valhalla. Type

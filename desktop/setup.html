@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'">
+<title>Offline Atlas: the maps</title>
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<header class="bar">
+  <img src="../web/img/disc.svg" alt="" width="44" height="44">
+  <h1>Offline Atlas</h1><span class="edition">of Australia</span>
+</header>
+
+<main class="panel">
+  <h2 id="heading">Get the maps</h2>
+  <p id="intro">The atlas keeps its maps on this computer. Download them once, here, and it works without the internet from then on.</p>
+
+  <section class="box">
+    <h3>Where to keep them</h3>
+    <div class="folder"><code id="folder"></code><button type="button" id="change">Change…</button></div>
+    <p class="small" id="free"></p>
+  </section>
+
+  <section class="box">
+    <h3>What to download</h3>
+    <ul class="parts">
+      <li><label><input type="checkbox" checked disabled> <span><b>The map</b>, with place and road names for the Finder</span></label><span class="size">2.8 GB</span><small class="have" data-for="map"></small></li>
+      <li><label><input type="checkbox" id="w-routes"> <span><b>Directions</b>: car, walking and bike routes</span></label><span class="size">530 MB, 1.4 GB once unpacked</span><small class="have" data-for="routes"></small></li>
+      <li><label><input type="checkbox" id="w-numbers"> <span><b>Street numbers</b>, and full addresses in the Finder</span></label><span class="size">110 MB</span><small class="have" data-for="numbers"></small></li>
+      <li><label><input type="checkbox" id="w-satellite"> <span><b>Satellite pictures</b>, sharp enough for paddocks and dams</span></label><span class="size">3.6 GB</span><small class="have" data-for="satellite"></small></li>
+    </ul>
+    <p class="small">Unticking something you already have deletes it. You can come back here any time from the menu: <b>Download and Update Maps</b>.</p>
+  </section>
+
+  <section class="box" id="progress" hidden>
+    <h3>Downloading</h3>
+    <ul class="steps" id="steps"></ul>
+    <p class="small">If this stops or you close the window, it carries on where it stopped next time.</p>
+  </section>
+
+  <p class="status" id="status" role="status"></p>
+  <div class="actions">
+    <button type="button" class="big" id="go">Download</button>
+    <button type="button" class="big" id="stop" hidden>Stop</button>
+    <button type="button" class="big" id="open" hidden>Open the atlas</button>
+  </div>
+  <p class="small foot">Map data © <a href="https://www.openstreetmap.org/copyright" data-link>OpenStreetMap contributors</a>, from Geofabrik. Place names from GeoNames. Street numbers from G-NAF © Geoscape Australia. Satellite pictures from Sentinel-2, prepared by VersaTiles. <span id="version"></span></p>
+</main>
+<script src="setup.js"></script>
+</body>
+</html>

@@ -35,7 +35,7 @@
   $('splash-edition').textContent = [version && `Version ${version}`, mapDay && `map of ${day(edition.map, { month: 'long', year: 'numeric' })}`].filter(Boolean).join(', ');
   const routesFrom = routing ? day(routing.osm) : '';
   $('about').replaceChildren(...[['Atlas version', version], ['Map', mapDay], ['Place names downloaded', day(edition?.places)], ['Street numbers', numbersFrom], ['Road network for directions', routesFrom], ['Satellite pictures downloaded', tiles?.includes('satellite') && day(edition?.satellite)]].filter(([, v]) => v).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = v; li.append(`${k}: `, b); return li; }));
-  if (edition?.latest && version && newer(edition.latest, version)) $('about').append(Object.assign(document.createElement('li'), { textContent: `Version ${edition.latest} is out. The README says how to update.` }));
+  if (edition?.latest && version && newer(edition.latest, version)) $('about').append(Object.assign(document.createElement('li'), { textContent: `Version ${edition.latest} is out. ${edition.app ? 'Help, Get the Newest Version downloads it.' : 'The README says how to update.'}` }));
   if (numbersFrom && edition?.addressFile > numbered.release) $('about').append(Object.assign(document.createElement('li'), { textContent: `The ${month(edition.addressFile)} address file is out. This copy gets it when a set made from it is published.` }));
 
   cfg.graticule = { type: 'FeatureCollection', features: [] };
@@ -489,7 +489,7 @@
       res = await fetch(`${router}/route?json=${encodeURIComponent(JSON.stringify(body))}`, AbortSignal.timeout ? { signal: AbortSignal.timeout(180000) } : {});
       data = await res.json();
     } catch {
-      if (mine === routeTurn) { trips = []; drawRoute(); $('r-status').textContent = "The directions engine isn't answering. Start the offline-atlas-routes container, then try again."; }
+      if (mine === routeTurn) { trips = []; drawRoute(); $('r-status').textContent = edition?.app ? "The directions engine isn't answering. Quit Offline Atlas and open it again." : "The directions engine isn't answering. Start the offline-atlas-routes container, then try again."; }
       return;
     }
     if (mine !== routeTurn) return;
@@ -551,7 +551,7 @@
     hideSuggest();
     if (!show) { pickInto = null; cursor(); return; }
     $('r-form').hidden = !router;
-    if (!router) { $('r-status').textContent = "Directions aren't set up on this copy. The README says how to add them."; return; }
+    if (!router) { $('r-status').textContent = edition?.app ? 'Directions need their road network. Choose Download and Update Maps (Ctrl+U, or Cmd+U on a Mac) and tick Directions.' : "Directions aren't set up on this copy. The README says how to add them."; return; }
     const last = stops.length - 1;
     // something found in the Finder becomes where you're going
     if (found && !has(stops[last]) && !stops[last].text) { const p = found; found = null; setStop(last, p); }

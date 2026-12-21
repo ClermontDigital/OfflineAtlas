@@ -1,8 +1,8 @@
 # Offline Atlas
 
 A complete, zoomable map of your country that runs on your own computer or NAS and needs no internet, dressed up
-like the multimedia atlases that used to come on a CD-ROM. Start one small container, open it in any browser on
-your wifi, and keep finding your way when the connection is down.
+like the multimedia atlases that used to come on a CD-ROM. Install the app on a Mac or a Windows PC, or start one
+small container and open it in any browser on your wifi, and keep finding your way when the connection is down.
 
 <img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/opening.png" alt="The opening screen: a spinning globe in space under a gold Offline Atlas title, with a Click to explore button" width="720">
 
@@ -24,6 +24,7 @@ your wifi, and keep finding your way when the connection is down.
 - **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date, and a route's
   directions on the pages after it. Or save it as a PDF or an image.
 - **Latitude, longitude and scale** for wherever the pointer is.
+- **An app for a Mac or a Windows PC**, for Australia, that downloads its own maps. No server or Docker needed.
 - **A Home Assistant card** that shows your home, people and sensors on the map.
 - **Light.** The server uses about 10 MB of memory. All of Australia is a 2.8 GB download, and the satellite pictures
   and street numbers are optional.
@@ -65,6 +66,98 @@ You get a landscape page drawn again at about 300 dpi rather than copied from th
 lines. With a route, the whole route is fitted on the page (untick **Fit the whole route on the page** to print just
 what you're looking at), and the directions follow on the next pages, turn by turn, with the distance at each one.
 The night map prints in the atlas's colours to save ink.
+
+## On a Mac or a Windows PC
+
+The atlas also comes as an app for one computer, with no server or Docker. It does everything the server does,
+directions included, and downloads its maps the first time it opens. The app is made for Australia: for anywhere else,
+[set up the server](#set-it-up).
+
+You need:
+
+- a Mac with Apple silicon (M1 or later) and macOS 15 Sequoia or later, or a PC with 64-bit Windows 10 or 11
+- about 5 GB free for the map, directions and street numbers, or 9 GB with the satellite pictures
+
+The installers are on the [newest release](https://github.com/ClermontDigital/OfflineAtlas/releases/latest), under
+**Assets**.
+
+### Install it on a Mac
+
+1. Download `Offline-Atlas-<version>-mac-arm64.dmg`.
+2. Open it and drag **Offline Atlas** into **Applications**.
+3. Open it from Applications or Launchpad.
+
+The Mac app on the releases is signed with a Developer ID and notarised by Apple, so it opens like any other app. If
+macOS says Apple "could not verify" it, it wasn't notarised (a copy you built yourself, or one from a fork):
+
+1. Click **Done**, not Move to Bin.
+2. Open **System Settings**, then **Privacy & Security**. Scroll down to "Offline Atlas was blocked" and click
+   **Open Anyway**, then type your password.
+
+Or do it in Terminal: `xattr -dr com.apple.quarantine "/Applications/Offline Atlas.app"`. Right-click and Open no
+longer gets past the warning on macOS 15.
+
+### Install it on Windows
+
+1. Download `Offline-Atlas-Setup-<version>-win-x64.exe`. If Edge says it isn't commonly downloaded, click **...**, then
+   **Keep**, **Show more** and **Keep anyway**.
+2. Open it. The Windows app isn't signed (a code-signing certificate costs hundreds of dollars a year), so Windows
+   shows "Windows protected your PC". Click **More info**, then **Run anyway**.
+3. Choose where to install it and click **Install**. It installs for you alone and doesn't need an administrator.
+
+To check the download first, compare the SHA-256 shown beside it on the release page with the one from
+`certutil -hashfile Offline-Atlas-Setup-<version>-win-x64.exe SHA256` in a Command Prompt. With **Smart App Control**
+switched on (some Windows 11 PCs), Windows won't run an unsigned app at all; it's under Windows Security, App and
+browser control.
+
+### The first time it opens
+
+It asks where to keep the maps and which extras you want, then downloads them: 2.8 GB for the map, 530 MB for
+directions, 110 MB for street numbers and 3.6 GB for satellite pictures. If the download stops, open the app again and
+it carries on. Then the atlas opens, and from then on it needs no internet at all.
+
+The maps go in `~/Library/Application Support/Offline Atlas/data` on a Mac and in
+`%LOCALAPPDATA%\Offline Atlas\data` on Windows, unless you choose another folder, such as one on an external drive.
+**Show the Map Files** in the menu opens it.
+
+### Keep the app up to date
+
+**Download and Update Maps** in the menu (Cmd+U on a Mac, Ctrl+U on Windows) gets a newer map when yours is more than
+90 days old, and a newer road network or set of street numbers whenever there is one. Tick or untick the extras there
+too: unticking one deletes it.
+
+When a newer version of the app is out, the **Key** says so, and **Help**, **Get the Newest Version** opens the
+download. Install it over the top: your maps stay where they are.
+
+### Uninstall it
+
+- **Mac:** drag Offline Atlas from Applications to the Bin. To free the maps' space too, delete
+  `~/Library/Application Support/Offline Atlas` (in Finder, **Go**, **Go to Folder**).
+- **Windows:** **Settings**, **Apps**, **Installed apps**, then **Offline Atlas**, **Uninstall**. To free the maps'
+  space too, delete `%LOCALAPPDATA%\Offline Atlas` and `%APPDATA%\Offline Atlas`.
+
+### Build the app yourself
+
+You need Node.js 22.12 or later, on the kind of computer the app is for: an Apple silicon Mac for the Mac app, 64-bit
+Windows for the Windows app. Valhalla's Python package has no build for Intel Macs, so there's no Intel Mac app.
+
+```sh
+cd desktop
+npm ci
+npm run vendor     # Python with Valhalla, and VersaTiles, for this computer
+npm start          # runs it from here
+npm run dist       # makes the installer in desktop/dist
+```
+
+On a Mac, `npm run dist` signs the app with the Developer ID Application certificate in your keychain if there is one,
+and notarises it too when `APPLE_API_KEY` (the path of an App Store Connect API key's .p8 file), `APPLE_API_KEY_ID` and
+`APPLE_API_ISSUER` are set. Without a certificate, add `-- -c.mac.identity=-` to sign it ad hoc.
+
+The **Desktop apps** workflow (`.github/workflows/desktop.yml`) builds both apps whenever a version is released, checks
+them, and attaches the installers to the release. To have it sign and notarise the Mac app, run
+`desktop/scripts/mac-signing-secrets.sh` once on a Mac with your Developer ID Application certificate: it puts the
+certificate and an App Store Connect API key into the repository's secrets (`--help` says what it needs). Without
+them, the Mac app is signed ad hoc and the steps above get it open.
 
 ## Set it up
 
@@ -246,7 +339,8 @@ own https proxy fixes that.
 
 ## Safety
 
-There is no login, so keep the atlas on your home network rather than putting it on the internet. The map is made by
+There is no login, so keep the atlas on your home network rather than putting it on the internet. The app only
+answers the computer it's running on. The map is made by
 volunteers and can be wrong or out of date. A road on the map can be closed, flooded, private or only fit for four-wheel
 drives, and directions can send you down it. Don't rely on it alone where a mistake could hurt someone.
 
@@ -259,7 +353,9 @@ packaged by [Geofabrik](https://download.geofabrik.de). Place names come from [G
 doesn't allow making mailing lists from it. The world and state outlines are from [Natural Earth](https://www.naturalearthdata.com). The atlas is
 served by [VersaTiles](https://versatiles.org), which also prepares the satellite pictures (CC BY 4.0, from
 Sentinel-2, containing modified Copernicus Sentinel data, and NASA Blue Marble), and drawn by [MapLibre GL JS](https://maplibre.org).
-Directions are worked out by [Valhalla](https://github.com/valhalla/valhalla) (MIT licence). See
+Directions are worked out by [Valhalla](https://github.com/valhalla/valhalla) (MIT licence). The app is built with
+[Electron](https://www.electronjs.org) and carries [Python](https://www.python.org) from
+[python-build-standalone](https://github.com/astral-sh/python-build-standalone). See
 [NOTICE](NOTICE) for the licences.
 
 ## Making a new set of street numbers

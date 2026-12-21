@@ -7,7 +7,9 @@ pair of starting letters, so a phone only ever loads the part it's searching. Wo
 import json, math, os, re, shutil, sqlite3, sys, time, unicodedata, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAP, PLACES, OUT = (os.path.join(HERE, 'data', p) for p in ('osm-vector.mbtiles', 'places/places.tsv', 'places/roads'))
+# the desktop app keeps its data and pages elsewhere, and says where
+DATA, WEB = os.environ.get('ATLAS_DATA') or os.path.join(HERE, 'data'), os.environ.get('ATLAS_WEB') or os.path.join(HERE, 'web')
+MAP, PLACES, OUT = (os.path.join(DATA, p) for p in ('osm-vector.mbtiles', 'places/places.tsv', 'places/roads'))
 Z = 14
 SKIP = {'rail', 'light_rail', 'subway', 'tram', 'narrow_gauge', 'funicular', 'monorail', 'runway', 'taxiway', 'bus_guideway'}
 # words too common to look a road up by
@@ -156,7 +158,7 @@ def main():
     limit = int(os.environ.get('ATLAS_ROADS_TEST', 0))
     waiting, held, tiles, n = {}, 0, 0, 2 ** Z
     # the map file spills over into the neighbours: keep to the atlas's own area
-    with open(os.path.join(HERE, 'web', 'atlas.config.json'), encoding='utf-8') as f:
+    with open(os.path.join(WEB, 'atlas.config.json'), encoding='utf-8') as f:
         west, south, east, north = json.load(f)['bounds']
     across = [int((lon + 180) / 360 * n) for lon in (west, east)]
     up = [int((1 + math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n) for lat in (south, north)]

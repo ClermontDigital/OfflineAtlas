@@ -1,0 +1,103 @@
+{
+  "name": "offline-atlas-desktop",
+  "productName": "Offline Atlas",
+  "version": "1.6.0",
+  "description": "A complete map of Australia that works without the internet, with directions.",
+  "homepage": "https://github.com/ClermontDigital/OfflineAtlas",
+  "author": "Clermont Digital",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "start": "electron .",
+    "smoke": "node scripts/smoke.mjs",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "digital.clermont.offlineatlas",
+    "productName": "Offline Atlas",
+    "copyright": "Copyright 2026 Clermont Digital",
+    "artifactName": "Offline-Atlas-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "sidecars.js",
+      "preload.js",
+      "setup.html",
+      "setup.css",
+      "setup.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../web",
+        "to": "web"
+      },
+      {
+        "from": "python",
+        "to": "python-app",
+        "filter": [
+          "*.py"
+        ]
+      },
+      {
+        "from": "../roads.py",
+        "to": "python-app/roads.py"
+      },
+      {
+        "from": "vendor",
+        "to": "vendor"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../NOTICE",
+        "to": "NOTICE"
+      }
+    ],
+    "asar": true,
+    "electronLanguages": [
+      "en",
+      "en-GB"
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.navigation",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "minimumSystemVersion": "15.0",
+      "extendInfo": {
+        "NSLocationUsageDescription": "To show where you are on the map."
+      }
+    },
+    "dmg": {
+      "title": "Offline Atlas"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Offline Atlas",
+      "artifactName": "Offline-Atlas-Setup-${version}-${os}-${arch}.${ext}"
+    }
+  }
+}

@@ -51,3 +51,23 @@ Run as a container, not included here:
 
   Valhalla (only if you switch directions on)
     MIT License: https://github.com/valhalla/valhalla
+
+Carried by the Mac and Windows apps (desktop/), not included here:
+
+  Electron (with Chromium and Node.js)
+    MIT License: https://github.com/electron/electron. Chromium's and Node.js's own licences are in the app, in
+    LICENSES.chromium.html beside it.
+
+  Python 3.12, built by python-build-standalone
+    Python Software Foundation License: https://docs.python.org/3/license.html
+    python-build-standalone: Mozilla Public License 2.0 (https://github.com/astral-sh/python-build-standalone).
+    Python's licence, with those of the libraries built into it, comes with it in the app under vendor/python.
+
+  pyvalhalla (Valhalla for Python)
+    MIT License: https://github.com/valhalla/valhalla
+
+  certifi
+    Mozilla Public License 2.0: https://github.com/certifi/python-certifi
+
+  VersaTiles
+    MIT License: https://github.com/versatiles-org/versatiles-rs
