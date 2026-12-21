@@ -4,6 +4,7 @@
 #   ./update.sh --force    get everything again
 # With ATLAS_SATELLITE=yes in .env it also gets the satellite pictures, once.
 # With ATLAS_NUMBERS=yes it also gets street numbers, and a newer set whenever one is published.
+# With ATLAS_ROUTES=yes it also gets the road network for Directions, and a newer one whenever one is published.
 # An interrupted download carries on where it stopped. The old map stays in place until the new one is complete.
 set -eu
 cd "$(dirname "$0")"
@@ -144,12 +145,46 @@ if [ -n "$numbers" ] && [ "$COUNTRY" = AU ]; then
   if [ -n "$addressfile" ] && [ "$addressfile" != "$numbers" ]; then say "Street numbers: the $addressfile address file is out, and this copy has $numbers. It updates when a set made from the new one is published"; fi
 fi
 
+# directions: optional. The road network for a region is published beside the atlas, named after the month it was made.
+# One built here with routes.py --install is kept unless a newer one is published
+routes=data/routes/routes.json
+made=$(release_of $routes)
+area=${REGION##*/}
+if [ "${ATLAS_ROUTES:-no}" = yes ]; then
+  out=$(curl -fsS -m 30 "https://api.github.com/repos/ClermontDigital/OfflineAtlas/releases?per_page=100" 2>/dev/null | grep -oE "\"tag_name\": *\"routes-$area-[0-9]{4}-[0-9]{2}\"" | grep -oE '[0-9]{4}-[0-9]{2}' | sort | tail -1 || true)
+  if [ -z "$out" ]; then
+    if [ -f data/routes/tiles.tar ]; then say "Directions: no newer road network to download, keeping the one of $made"
+    else say "Directions: there's no road network to download for $area. Build one with: python3 routes.py --install"; fi
+  elif [ -f data/routes/tiles.tar ] && [ -z "$FORCE" ] && [ "$(printf '%s\n%s\n' "$out" "$made" | sort | tail -1)" = "$made" ]; then say "Directions: up to date, road network of $made"
+  else
+    pack=data/routes-$area-$out.tar.gz
+    from=https://github.com/ClermontDigital/OfflineAtlas/releases/download/routes-$area-$out/routes-$area.tar.gz
+    sum=$(curl -fsSL -m 60 "$from.sha256" | cut -c1-64)
+    [ -n "$sum" ] || { say "Directions: couldn't reach the download, run this again"; exit 1; }
+    want=$(curl -fsSIL --connect-timeout 30 "$from" | tr -d '\r' | awk 'tolower($1)=="content-length:"{n=$2} END{print n+0}')
+    free=$(df -P -k data | awk 'NR==2{print $4}')
+    if [ "$((want * 3 / 1024))" -gt "$free" ]; then say "Directions: not enough room, the road network needs about $((want * 3 / 1048576)) MB while it unpacks"; exit 1; fi
+    say "Directions: downloading the road network of $out ($((want / 1048576)) MB)${made:+, to replace $made}"
+    get "$from" "$pack"
+    if [ "$( (sha256sum "$pack" 2>/dev/null || shasum -a 256 "$pack") | cut -c1-64)" != "$sum" ]; then rm -f "$pack"; say "Directions: the download isn't right, run this again"; exit 1; fi
+    rm -rf data/routes.new; mkdir -p data/routes.new
+    tar xzof "$pack" -C data/routes.new && rm -f "$pack"
+    [ -f data/routes.new/tiles.tar ] || { rm -rf data/routes.new; say "Directions: the download isn't right, run this again"; exit 1; }
+    rm -rf data/routes.old; [ ! -d data/routes ] || mv data/routes data/routes.old
+    mv data/routes.new data/routes; rm -rf data/routes.old
+    made=$(release_of $routes)
+    say "Directions: road network of $made ready. Restart to use it: docker compose up -d --force-recreate"
+  fi
+fi
+# the page reads this copy's road network from here, and finds the routing engine on its port
+if [ -f $routes ]; then cp $routes data/places/routes.json; else rm -f data/places/routes.json; fi
+
 # what this copy is, for the page to show: the dates of its map, place names and pictures
 day() { date -r "$1" +%F 2>/dev/null || true; }
 mapday=$(awk '{ m = index("JanFebMarAprMayJunJulAugSepOctNovDec", $3); if (m && $4 > 2000) printf "%04d-%02d-%02d", $4, (m + 2) / 3, $2 }' $map.build 2>/dev/null || true)
 mapday=${mapday:-$(day $map)}
 # is there a newer Offline Atlas? (fine if there's no internet to ask)
 latest=$(curl -fsS -m 15 https://api.github.com/repos/ClermontDigital/OfflineAtlas/releases/latest 2>/dev/null | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9.]*\)".*/\1/p' || true)
-printf '{"map":"%s","places":"%s","satellite":"%s","latest":"%s","addressFile":"%s"}\n' "$mapday" "$(day data/places/places.tsv)" "$([ -f $photos ] && day $photos)" "$latest" "$addressfile" > data/edition.new
+printf '{"map":"%s","places":"%s","satellite":"%s","latest":"%s","addressFile":"%s","routesPort":"%s","routesUrl":"%s"}\n' "$mapday" "$(day data/places/places.tsv)" "$([ -f $photos ] && day $photos)" "$latest" "$addressfile" "${ATLAS_ROUTES_PORT:-8096}" "${ATLAS_ROUTES_URL:-}" > data/edition.new
 mv data/edition.new data/places/edition.json
-say "Offline Atlas $(sed 's/[^0-9.]//g' web/version.json), map of $mapday${numbers:+, street numbers of $numbers}${latest:+, newest version is $latest}"
+say "Offline Atlas $(sed 's/[^0-9.]//g' web/version.json), map of $mapday${numbers:+, street numbers of $numbers}${made:+, road network of $made}${latest:+, newest version is $latest}"

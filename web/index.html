@@ -8,6 +8,7 @@
 <link rel="icon" href="img/disc.svg" type="image/svg+xml">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="atlas.css">
+<style id="page-size"></style>
 <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
 <script type="module" src="lib/load.mjs"></script>
 <script defer src="style.js"></script>
@@ -26,10 +27,11 @@
     <nav class="tools" aria-label="Atlas tools">
       <button type="button" id="b-home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span>Whole<span class="wide"> map</span></span></button>
       <button type="button" id="b-find" aria-expanded="false" aria-controls="finder"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6" stroke-width="3"/></svg>Finder</button>
+      <button type="button" id="b-route" aria-expanded="false" aria-controls="route"><svg viewBox="0 0 24 24"><path d="M12 22V2M12 4h6.5l2.5 2.5L18.5 9H12M12 11H5.5L3 13.5 5.5 16H12"/></svg><span class="wide">Directions</span><span class="slim">Route</span></button>
       <button type="button" id="b-measure" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 15L15 2l7 7L9 22zM6 11l3 3M9 8l2 2M12 5l3 3"/></svg>Measure</button>
       <button type="button" id="b-looks" aria-expanded="false" aria-controls="looks"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Maps</button>
       <button type="button" id="b-key" aria-expanded="false" aria-controls="key"><svg viewBox="0 0 24 24"><path d="M4 5h4v4H4zM4 15h4v4H4zM11 7h9M11 17h9"/></svg>Key</button>
-      <button type="button" id="b-print"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/></svg>Print</button>
+      <button type="button" id="b-print" aria-expanded="false" aria-controls="printing"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/></svg>Print</button>
     </nav>
   </header>
 
@@ -40,6 +42,26 @@
       <input id="q" type="search" autocomplete="off" autocapitalize="words" spellcheck="false">
       <p class="count" id="count" role="status"></p>
       <ul id="hits"></ul>
+    </aside>
+
+    <aside class="panel" id="route" hidden>
+      <h2>Directions</h2>
+      <div id="r-form">
+        <div class="modes" id="r-modes" role="group" aria-label="Travel">
+          <button type="button" value="auto"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.5-5h13L21 12v4zM3 12h18M7 16v2.5M17 16v2.5"/><circle cx="7" cy="14" r=".6"/><circle cx="17" cy="14" r=".6"/></svg>Car</button>
+          <button type="button" value="pedestrian"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M13 7l-2 6 3 3 1 6M11 13l-3 8M11 8l-4 3v3M13 8l4 4h3"/></svg>Walk</button>
+          <button type="button" value="bicycle"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16L9 8h7l2.5 8M9 8l3.5 8 3.5-8M8 6h3M14.5 5H17"/></svg>Bike</button>
+        </div>
+        <ol class="stops" id="r-stops"></ol>
+        <div class="route-tools"><button type="button" id="r-add">Add a stop</button><button type="button" id="r-swap">Swap</button><button type="button" id="r-clear">Clear</button></div>
+        <label class="check" id="r-dirt"><input type="checkbox" id="r-unpaved"> Keep off dirt roads</label>
+      </div>
+      <p class="count" id="r-status" role="status"></p>
+      <div class="route-out">
+        <ul class="options" id="r-options"></ul>
+        <ol class="steps" id="r-steps"></ol>
+      </div>
+      <ul class="suggest" id="r-suggest" hidden></ul>
     </aside>
 
     <div class="plate">
@@ -68,6 +90,7 @@
         <dt><i class="k rail"></i></dt><dd>Railway</dd>
         <dt><i class="k state"></i></dt><dd>State border</dd>
         <dt><i class="k water"></i></dt><dd>River or creek</dd>
+        <dt class="route-key" hidden><i class="k route"></i></dt><dd class="route-key" hidden>Your route</dd>
         <dt><b class="sym star">★</b></dt><dd>Capital city</dd>
         <dt><b class="sym ring"></b></dt><dd>City</dd>
         <dt><b class="sym dot"></b></dt><dd>Town</dd>
@@ -79,7 +102,22 @@
       <h3>This copy</h3>
       <ul id="about"></ul>
       <p>The letters and numbers around the edge name each grid square. The Finder gives the square for every place.</p>
-      <p class="credit" id="credit">Map data © OpenStreetMap contributors (ODbL), prepared by Geofabrik. Place names from GeoNames (CC BY 4.0). World outline from Natural Earth.<span class="numbers"> Street numbers from G-NAF © Geoscape Australia (Open G-NAF licence).</span><span class="photo"> Satellite pictures from Sentinel-2 (contains modified Copernicus Sentinel data) and NASA Blue Marble, prepared by VersaTiles (CC BY 4.0).</span> Served by VersaTiles.</p>
+      <p class="credit" id="credit">Map data © OpenStreetMap contributors (ODbL), prepared by Geofabrik. Place names from GeoNames (CC BY 4.0). World outline from Natural Earth.<span class="numbers"> Street numbers from G-NAF © Geoscape Australia (Open G-NAF licence).</span><span class="routes"> Directions worked out by Valhalla (MIT licence).</span><span class="photo"> Satellite pictures from Sentinel-2 (contains modified Copernicus Sentinel data) and NASA Blue Marble, prepared by VersaTiles (CC BY 4.0).</span> Served by VersaTiles.</p>
+    </aside>
+
+    <aside class="panel" id="printing" hidden>
+      <h2>Print</h2>
+      <p id="p-what"></p>
+      <fieldset class="paper"><legend>Paper</legend>
+        <label><input type="radio" name="paper" value="a4"> A4</label>
+        <label><input type="radio" name="paper" value="letter"> Letter</label>
+      </fieldset>
+      <label class="check" id="p-fit-row" hidden><input type="checkbox" id="p-fit" checked> Fit the whole route on the page</label>
+      <button type="button" class="big" id="p-print"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/></svg>Print</button>
+      <button type="button" class="big" id="p-pdf"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM15 2v4h4M9 13h6M9 17h6M9 9h3"/></svg>Save as PDF</button>
+      <button type="button" class="big" id="p-png"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Save as image</button>
+      <p class="count" id="p-status" role="status"></p>
+      <p class="small">Saved files go wherever your browser keeps downloads. Ctrl+P (Cmd+P on a Mac) prints straight away.</p>
     </aside>
   </main>
 
@@ -91,16 +129,7 @@
   </footer>
 </div>
 
-<section class="sheet" id="sheet" aria-hidden="true">
-  <header><img src="img/disc.svg" alt=""><b class="sheet-title">Offline Atlas</b><span id="sheet-place"></span><span id="sheet-grid"></span></header>
-  <div class="sheet-plate">
-    <div class="ruler top"></div><div class="ruler bottom"></div><div class="ruler left"></div><div class="ruler right"></div>
-    <div class="sheet-map"><img id="sheet-img" alt=""><div class="sheet-scale"><i id="sheet-bar"></i><b id="sheet-scale"></b></div><svg class="rose"><use href="#rose"/></svg></div>
-  </div>
-  <p id="sheet-facts"></p>
-  <div id="sheet-key"></div>
-  <p id="sheet-credit"></p>
-</section>
+<section class="sheet" id="sheet" aria-hidden="true"></section>
 
 <button type="button" class="splash" id="splash" hidden>
   <span class="splash-title">Offline Atlas</span>

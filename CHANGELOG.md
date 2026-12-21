@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 (21 December 2026)
+
+- Directions: car, walking and bike routes between two places or more, worked out on your own server by Valhalla. Type
+  a town, road, place or address, or click the map. A car trip usually offers one or two other ways to go, every turn
+  is listed with its distance, and you can keep off dirt roads. It's an optional extra: set `ATLAS_ROUTES=yes` and
+  `COMPOSE_PROFILES=routes` in `.env`, run `update.sh`, then `docker compose up -d`. The road network for Australia is
+  published as its own download, and `routes.py` makes one for anywhere else
+- Print has its own panel, with A4 or Letter and three ways out: **Print**, **Save as PDF** and **Save as image**
+- A printed route fits the whole trip on the map page, and its directions follow on the pages after it, turn by turn
+- The **Key** shows the date of the road network, and so do printed pages with a route
+
 ## 1.4.2 (20 December 2026)
 
 - A printed page for an address has the town in its title

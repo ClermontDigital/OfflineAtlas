@@ -18,15 +18,16 @@ your wifi, and keep finding your way when the connection is down.
 - **Street numbers.** For Australia, an optional extra puts 10.5 million street numbers on the map and lets the Finder
   take a full address, such as "120 Talbragar St Dubbo".
 - **Grid squares.** Letters and numbers around the edge, like a printed atlas, so "we're in S7" works over a radio.
+- **Directions.** Car, walking and bike routes between two places or more, with every turn spelt out. An optional
+  extra that works things out on your own server, with nothing sent anywhere.
 - **Measure** the distance between points in a straight line.
-- **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date.
+- **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date, and a route's
+  directions on the pages after it. Or save it as a PDF or an image.
 - **Latitude, longitude and scale** for wherever the pointer is.
 - **A Home Assistant card** that shows your home, people and sensors on the map.
 - **Light.** The server uses about 10 MB of memory. All of Australia is a 2.8 GB download, and the satellite pictures
   and street numbers are optional.
 - **Private.** The page never contacts anything but your own server. No accounts, no tracking, no keys.
-
-It is a map to look at and search. It doesn't work out driving directions.
 
 ## The maps
 
@@ -35,14 +36,35 @@ It is a map to look at and search. It doesn't work out driving directions.
 Choose one with the **Maps** button. The atlas, the old chart and the night map are the same data drawn in different
 inks, so they take no extra room. The satellite map is a separate download that you switch on (see below).
 
-## Print a page
+## Directions
+
+<img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/directions.png" alt="The Directions panel beside the map: a car route from Dubbo to Orange drawn in magenta, a second way in grey, and the turns listed with their distances" width="720">
+
+Choose **Directions**, then type where you're starting from and where you're going: a town, a road, a place or, with
+street numbers switched on, an address. You can also click in a box and then click the map. Pick **Car**, **Walk** or
+**Bike**, and the route is drawn straight away with every turn listed underneath. Click a turn to see it on the map.
+
+- A car trip usually comes with one or two other ways to go. Click one in the list, or its grey line on the map, to
+  take it instead.
+- **Add a stop** puts a place in between, and **Swap** turns the trip around.
+- **Keep off dirt roads** leaves out unsealed roads where there's another way. Bike routes keep off rough tracks too.
+
+It's an optional extra (see below). The routes come from OpenStreetMap's roads, so they don't know about traffic,
+roadworks, floods or locked gates, and the page can't follow where you are as you go. Check the signs on the way.
+
 
 <img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/print.png" alt="A printed landscape page headed 120 Talbragar Street, Dubbo: a pin on the building, street numbers around it, a ruled frame with grid letters, a scale bar, a compass, the date and a key" width="720">
 
-Move the map to what you want on paper and choose **Print**, or press Ctrl+P (Cmd+P on a Mac). You get one landscape
-page, A4 or Letter, drawn again at about 300 dpi rather than copied from the screen. Pins and measured lines are
-included. The night map prints in the atlas's colours to save ink. To keep a page as a file, choose "Save as PDF" as
-the printer.
+Move the map to what you want on paper and choose **Print**. Pick A4 or Letter, then:
+
+- **Print** sends it to a printer. Ctrl+P (Cmd+P on a Mac) does the same straight away.
+- **Save as PDF** keeps it as a file you can print later or send to someone.
+- **Save as image** keeps it as a picture, one for each page.
+
+You get a landscape page drawn again at about 300 dpi rather than copied from the screen, with pins and measured
+lines. With a route, the whole route is fitted on the page (untick **Fit the whole route on the page** to print just
+what you're looking at), and the directions follow on the next pages, turn by turn, with the distance at each one.
+The night map prints in the atlas's colours to save ink.
 
 ## Set it up
 
@@ -97,6 +119,32 @@ in it. When one isn't, the Finder offers the closest one on that street and says
 Without this extra, or in another country, the map draws whatever street numbers are in OpenStreetMap. Those are patchy:
 good in some cities, and almost none in small towns.
 
+### Add directions
+
+They're off to begin with. To add them, set these two in `.env`:
+
+```sh
+ATLAS_ROUTES=yes
+COMPOSE_PROFILES=routes
+```
+
+Then:
+
+```sh
+./update.sh
+docker compose up -d
+```
+
+`update.sh` downloads the road network for Australia, about 530 MB that takes up 1.4 GB once it's unpacked.
+`docker compose` then starts a second container beside the map: [Valhalla](https://github.com/valhalla/valhalla), which
+works out the routes. It answers on port 8096 and uses up to 512 MB of memory (`ATLAS_ROUTES_MEMORY`), and more is
+only used while it's working out a long trip. The browser asks it for each route, so port 8096 needs to be reachable
+on your network as well as 8095. If you put the atlas behind a proxy, set `ATLAS_ROUTES_URL` to where the browser can
+reach the routing container.
+
+To take them away, set `ATLAS_ROUTES=no`, remove the `COMPOSE_PROFILES` line, run `docker compose down --remove-orphans`
+and `docker compose up -d`, and delete `data/routes`.
+
 ### Another country or region
 
 Set both of these in `.env` before running `update.sh`:
@@ -113,6 +161,11 @@ atlas are Australia's.
 
 Names are drawn in Latin, Greek and Cyrillic letters. Other scripts need more fonts in `web/glyphs`.
 
+Directions are only published for Australia. For anywhere else, make the road network yourself with
+`python3 routes.py --region europe/ireland-and-northern-ireland --install` (the same region as `ATLAS_REGION`). It
+needs Docker and Python 3, and about ten times the size of the region's download in free disk space while it works. All
+of Australia takes about 20 minutes on a laptop, with a 1 GB download.
+
 ### Keep it up to date
 
 `update.sh` only downloads again when its files are more than 90 days old, so it's safe to run on a schedule:
@@ -126,7 +179,10 @@ asks GitHub for the newest version number and tells you if yours is older. The p
 
 <img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/key.png" alt="The Key open beside a street map. Under This copy it lists the atlas version, the date of the map, and street numbers from G-NAF, November 2026" width="720">
 
-Street numbers are kept up to date separately, because the address file has its own releases:
+The street numbers and the road network are kept up to date separately, because each has its own releases. Each run of
+`update.sh` looks for a newer road network and downloads it if there is one, and the **Key** says how old yours is.
+
+For street numbers:
 
 - The **Key** shows the release this copy was made from, such as "G-NAF, November 2026". So does every printed page.
 - Each run of `update.sh` looks for a newer set and downloads it if there is one, whatever the age of the old one.
@@ -146,6 +202,7 @@ so you can tell which of two copies is newer. The **Key** also has the dates of 
 
 If the container image isn't on that computer yet, save it to the drive too with
 `docker save versatiles/versatiles:v5.18.1-alpine -o versatiles.tar`, and load it with `docker load -i versatiles.tar`.
+With directions, do the same for `ghcr.io/valhalla/valhalla:3.9.3`.
 
 ## On a Home Assistant dashboard
 
@@ -190,7 +247,8 @@ own https proxy fixes that.
 ## Safety
 
 There is no login, so keep the atlas on your home network rather than putting it on the internet. The map is made by
-volunteers and can be wrong or out of date. Don't rely on it alone where a mistake could hurt someone.
+volunteers and can be wrong or out of date. A road on the map can be closed, flooded, private or only fit for four-wheel
+drives, and directions can send you down it. Don't rely on it alone where a mistake could hurt someone.
 
 ## Credits
 
@@ -200,7 +258,8 @@ packaged by [Geofabrik](https://download.geofabrik.de). Place names come from [G
 © Geoscape Australia, licensed by the Commonwealth of Australia under the Open G-NAF End User Licence Agreement, which
 doesn't allow making mailing lists from it. The world and state outlines are from [Natural Earth](https://www.naturalearthdata.com). The atlas is
 served by [VersaTiles](https://versatiles.org), which also prepares the satellite pictures (CC BY 4.0, from
-Sentinel-2, containing modified Copernicus Sentinel data, and NASA Blue Marble), and drawn by [MapLibre GL JS](https://maplibre.org). See
+Sentinel-2, containing modified Copernicus Sentinel data, and NASA Blue Marble), and drawn by [MapLibre GL JS](https://maplibre.org).
+Directions are worked out by [Valhalla](https://github.com/valhalla/valhalla) (MIT licence). See
 [NOTICE](NOTICE) for the licences.
 
 ## Making a new set of street numbers
@@ -216,6 +275,21 @@ gh release create numbers-au-2026-11 --prerelease --latest=false \
 ```
 
 The tag's year and month must be the release of G-NAF it was made from: that's how every copy knows whether it's behind.
+
+## Making a new road network
+
+Also for whoever looks after this repository, every few months. `python3 routes.py` downloads the newest OpenStreetMap
+data for Australia from Geofabrik and builds the road network into `data/routes-build` with Valhalla, which takes
+about 20 minutes. Publish it as a pre-release too, with the year and month of the map data it was made from:
+
+```sh
+gh release create routes-australia-2026-12 --prerelease --latest=false \
+  --title "Road network, Australia, December 2026" --notes-file data/routes-build/ABOUT-THE-ROUTES.txt \
+  data/routes-build/routes-australia.tar.gz data/routes-build/routes-australia.tar.gz.sha256
+```
+
+Every copy with directions switched on picks it up the next time `update.sh` runs. Build it with the same version of
+Valhalla that `docker-compose.yml` runs, because the road network is tied to it.
 
 ## Licence
 

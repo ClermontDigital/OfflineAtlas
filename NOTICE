@@ -40,7 +40,14 @@ Downloaded by update.sh, not included here:
     Creative Commons Attribution 4.0: https://versatiles.org/sources/
     Contains modified Copernicus Sentinel data. NASA Blue Marble Next Generation: public domain.
 
+  The road network for directions (only if you switch them on)
+    Made from OpenStreetMap data by routes.py with Valhalla. (c) OpenStreetMap contributors. Open Database License 1.0:
+    https://www.openstreetmap.org/copyright
+
 Run as a container, not included here:
 
   VersaTiles
     MIT License: https://github.com/versatiles-org/versatiles-rs
+
+  Valhalla (only if you switch directions on)
+    MIT License: https://github.com/valhalla/valhalla

@@ -16,3 +16,21 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: ${ATLAS_RESTART:-unless-stopped}
+
+  # Directions: only with COMPOSE_PROFILES=routes in .env, and a road network in data/routes (update.sh or routes.py)
+  routes:
+    image: ghcr.io/valhalla/valhalla:3.9.3
+    container_name: offline-atlas-routes
+    profiles: [routes]
+    # small caches, so it fits beside everything else on a small NAS. Car directions go as far as 10,000 km
+    entrypoint: ["/bin/sh", "-c", "valhalla_build_config --mjolnir-tile-extract /routes/tiles.tar --mjolnir-tile-dir /tmp/none --mjolnir-traffic-extract '' --mjolnir-max-cache-size 50000000 --mjolnir-use-lru-mem-cache True --service-limits-auto-max-distance 10000000.0 --service-limits-auto-max-locations 10 --service-limits-bicycle-max-locations 10 --service-limits-pedestrian-max-locations 10 > /tmp/valhalla.json && exec valhalla_service /tmp/valhalla.json 1"]
+    ports:
+      - "${ATLAS_ROUTES_PORT:-8096}:8002"
+    volumes:
+      - ./data/routes:/routes:ro
+    tmpfs: [/tmp]
+    mem_limit: ${ATLAS_ROUTES_MEMORY:-512m}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: ${ATLAS_RESTART:-unless-stopped}

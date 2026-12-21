@@ -9,6 +9,7 @@
     building: '#d9b98f', buildingEdge: '#8f6f45', red: '#c9302c', redEdge: '#7d1713', orange: '#eb9b34', orangeEdge: '#9a5a10',
     yellow: '#fbe07a', yellowEdge: '#977a1e', pale: '#fff3a8', paleEdge: '#a08a3a', minor: '#fffdf3', minorEdge: '#a8987a', track: '#7a5f38',
     river: '#4f97bf', stream: '#6aa9ca', rail: '#33302a', runway: '#b7ab94', border: '#8a3d7c', grid: '#3d7fa6', poi: '#4a1d17', measure: '#b3001b', state: '#7a2f6c', number: '#3f2a12', shield: '#1d5a33', label: SANS, strong: BOLD,
+    route: '#d6178a', routeAlt: '#7c7090',
   };
   // each look is the same map in different inks; anything left out stays as it is in the atlas
   const LOOKS = {
@@ -19,6 +20,7 @@
       building: '#bd9c6c', buildingEdge: '#7a5a33', red: '#93331f', redEdge: '#4d170d', orange: '#b4713c', orangeEdge: '#5f3a1a',
       yellow: '#d2ac6c', yellowEdge: '#735327', pale: '#e5cf9a', paleEdge: '#8a6c3b', minor: '#f8eed3', minorEdge: '#a3885a', track: '#77562d',
       river: '#5c817e', stream: '#7a9a94', rail: '#3a2817', runway: '#c2ab7f', border: '#7c3526', grid: '#7d6a45', poi: '#4a1d17', state: '#7c3526', shield: '#5f3a1a', label: SERIF, strong: SERIF,
+      route: '#b8235f', routeAlt: '#8a7458',
     },
     night: { ...atlas,
       sea: '#0a1c30', seaInk: '#6fa9d0', land: '#18222d', ink: '#efe3c6', paper: '#0c141d', dot: '#0c141d', tint: 0.16, dark: true,
@@ -26,11 +28,13 @@
       building: '#35475a', buildingEdge: '#506680', red: '#d9542f', redEdge: '#541c0c', orange: '#cf8a30', orangeEdge: '#4f320d',
       yellow: '#a8893a', yellowEdge: '#403412', pale: '#857746', paleEdge: '#353018', minor: '#56697d', minorEdge: '#1c2833', track: '#93805a',
       river: '#2f6a94', stream: '#295a7d', rail: '#9aa9b8', runway: '#4a5563', border: '#bd86b0', grid: '#5d86a6', poi: '#f0c9b4', measure: '#ff6b7d', state: '#d3a3c8', number: '#d8c9a6',
+      route: '#ff4fb0', routeAlt: '#8c9bb0',
     },
     satellite: { ...atlas,
       sea: '#0b2036', seaInk: '#bfe2f7', ink: '#ffffff', paper: '#10181c', dot: '#ffffff', photo: true, dark: true,
       building: 'rgba(255,255,255,0)', buildingEdge: 'rgba(255,255,255,.4)', minor: '#f4efe0', minorEdge: '#2a2a26', track: '#f3dfae',
       river: '#5aa9dc', stream: '#5aa9dc', rail: '#e9e9e6', border: '#f2a8e2', grid: '#cfe4f2', poi: '#ffffff', measure: '#ff6b7d', state: '#ffe9fb', number: '#fff1c9',
+      route: '#ff3fd0', routeAlt: '#d9d3e6',
     },
   };
   const z = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
@@ -94,6 +98,7 @@
         graticule: { type: 'geojson', data: cfg.graticule },
         pins: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         measure: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+        route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       },
       layers: [
         { id: 'sea', type: 'background', paint: { 'background-color': C.sea } },
@@ -135,6 +140,10 @@
         line('border-band', 'boundaries', ['all', ['==', ['to-number', ['get', 'admin_level']], 4], ['!', ['to-boolean', ['get', 'maritime']]]], { 'line-color': C.border, 'line-opacity': 0.22, 'line-width': lin(3, 3, 8, 8) }, {}, 3),
         line('border', 'boundaries', ['all', ['==', ['to-number', ['get', 'admin_level']], 4], ['!', ['to-boolean', ['get', 'maritime']]]], { 'line-color': C.border, 'line-width': lin(3, 0.8, 8, 1.6), 'line-dasharray': [5, 2, 1, 2] }, { 'line-cap': 'butt' }, 3),
         { id: 'graticule', type: 'line', source: 'graticule', minzoom: 2, paint: { 'line-color': C.grid, 'line-width': 0.7, 'line-opacity': lin(0, 0.35, 8, 0.45) } },
+        // directions: the other ways in a quiet ink, the chosen one like a highlighter pen, under the names so they still read
+        { id: 'route-alt', type: 'line', source: 'route', filter: ['==', ['get', 'alt'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': C.routeAlt, 'line-opacity': 0.75, 'line-width': z(4, 3, 10, 4.5, 14, 7, 18, 12) } },
+        { id: 'route', type: 'line', source: 'route', filter: ['==', ['get', 'alt'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': C.route, 'line-opacity': 0.62, 'line-width': z(4, 4, 10, 6.5, 14, 11, 18, 20) } },
+        { id: 'route-step', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 8, 'circle-color': 'rgba(255,255,255,.35)', 'circle-stroke-color': C.route, 'circle-stroke-width': 3 } },
         { id: 'measure', type: 'line', source: 'measure', layout: { 'line-cap': 'butt' }, paint: { 'line-color': C.measure, 'line-width': 3, 'line-dasharray': [2, 1] } },
         { id: 'measure-points', type: 'circle', source: 'measure', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': C.measure, 'circle-stroke-width': 2.5 } },
 
