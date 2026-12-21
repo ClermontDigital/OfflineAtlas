@@ -42,11 +42,11 @@ jobs:
           - name: Mac (Apple silicon)
             os: macos-15
             resources: dist/mac-arm64/Offline Atlas.app/Contents/Resources
-            files: dist/Offline-Atlas-*-mac-arm64.dmg dist/Offline-Atlas-*-mac-arm64.zip
+            files: dist/Offline-Atlas-mac-arm64.dmg dist/Offline-Atlas-mac-arm64.zip
           - name: Windows (64-bit)
             os: windows-2025
             resources: dist/win-unpacked/resources
-            files: dist/Offline-Atlas-Setup-*-win-x64.exe
+            files: dist/Offline-Atlas-Setup-win-x64.exe
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:

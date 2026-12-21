@@ -27,7 +27,7 @@
     "appId": "digital.clermont.offlineatlas",
     "productName": "Offline Atlas",
     "copyright": "Copyright 2026 Clermont Digital",
-    "artifactName": "Offline-Atlas-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Offline-Atlas-${os}-${arch}.${ext}",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -103,7 +103,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Offline Atlas",
-      "artifactName": "Offline-Atlas-Setup-${version}-${os}-${arch}.${ext}"
+      "artifactName": "Offline-Atlas-Setup-${os}-${arch}.${ext}"
     }
   }
 }

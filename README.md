@@ -1,5 +1,12 @@
 # Offline Atlas
 
+<a href="https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-mac-arm64.dmg"><img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/download-mac.png" alt="Download for Mac: Apple silicon, macOS 15 or later" width="380"></a>
+<a href="https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-Setup-win-x64.exe"><img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/download-windows.png" alt="Download for Windows: 64-bit Windows 10 or 11" width="380"></a>
+
+The newest app for a Mac or a Windows PC, for Australia. It downloads its own maps the first time it opens. See
+[how to install it](#on-a-mac-or-a-windows-pc), including what to click when Windows warns about it, or
+[every version](https://github.com/ClermontDigital/OfflineAtlas/releases).
+
 A complete, zoomable map of your country that runs on your own computer or NAS and needs no internet, dressed up
 like the multimedia atlases that used to come on a CD-ROM. Install the app on a Mac or a Windows PC, or start one
 small container and open it in any browser on your wifi, and keep finding your way when the connection is down.
@@ -78,12 +85,14 @@ You need:
 - a Mac with Apple silicon (M1 or later) and macOS 15 Sequoia or later, or a PC with 64-bit Windows 10 or 11
 - about 5 GB free for the map, directions and street numbers, or 9 GB with the satellite pictures
 
-The installers are on the [newest release](https://github.com/ClermontDigital/OfflineAtlas/releases/latest), under
-**Assets**.
+Download the [Mac app](https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-mac-arm64.dmg) or the
+[Windows installer](https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-Setup-win-x64.exe). They're also on the
+[newest release](https://github.com/ClermontDigital/OfflineAtlas/releases/latest), under **Assets**, with a `.zip` of the
+Mac app.
 
 ### Install it on a Mac
 
-1. Download `Offline-Atlas-<version>-mac-arm64.dmg`.
+1. Download `Offline-Atlas-mac-arm64.dmg`.
 2. Open it and drag **Offline Atlas** into **Applications**.
 3. Open it from Applications or Launchpad.
 
@@ -99,14 +108,14 @@ longer gets past the warning on macOS 15.
 
 ### Install it on Windows
 
-1. Download `Offline-Atlas-Setup-<version>-win-x64.exe`. If Edge says it isn't commonly downloaded, click **...**, then
+1. Download `Offline-Atlas-Setup-win-x64.exe`. If Edge says it isn't commonly downloaded, click **...**, then
    **Keep**, **Show more** and **Keep anyway**.
 2. Open it. The Windows app isn't signed (a code-signing certificate costs hundreds of dollars a year), so Windows
    shows "Windows protected your PC". Click **More info**, then **Run anyway**.
 3. Choose where to install it and click **Install**. It installs for you alone and doesn't need an administrator.
 
 To check the download first, compare the SHA-256 shown beside it on the release page with the one from
-`certutil -hashfile Offline-Atlas-Setup-<version>-win-x64.exe SHA256` in a Command Prompt. With **Smart App Control**
+`certutil -hashfile Offline-Atlas-Setup-win-x64.exe SHA256` in a Command Prompt. With **Smart App Control**
 switched on (some Windows 11 PCs), Windows won't run an unsigned app at all; it's under Windows Security, App and
 browser control.
 
