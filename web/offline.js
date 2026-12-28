@@ -126,9 +126,10 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
   const room = async () => {
     const e = await navigator.storage?.estimate?.().catch(() => null);
     $('keep-room').textContent = areas.length && e?.usage ? `Saved maps take up ${size(e.usage)} on this device.${e.quota && e.usage > e.quota * 0.7 ? ' That\'s most of what this browser allows.' : ''}` : '';
-    // an iPhone clears a website's storage after a week unused, unless the site is on the Home Screen
+    // an iPhone clears a website's storage after a week unused, unless the site is on the Home Screen, and the Home
+    // Screen app has storage of its own: so that's where to save
     const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    $('keep-tip').hidden = !(apple && areas.length && !navigator.standalone);
+    $('keep-tip').hidden = !(apple && !navigator.standalone);
   };
 
   const show = () => {
@@ -181,11 +182,14 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
       remember(areas);
       await basics(job);
       const all = [...addresses(a.edges, WHOLE + 1, DEEP)];
-      let last = 0;
-      a.bytes += await copy(AREA + a.id, all, { ...job, again, tell: (done, total, bytes) => {
-        $('keep-bar').max = total; $('keep-bar').value = done;
-        if (done - last >= 25 || done === total) { last = done; $('keep-count').textContent = `${Math.round((done / total) * 100)}%, ${size(a.bytes + bytes)}`; }
-      } });
+      // what's been fetched is counted as it goes, so an area stopped part way still knows its size
+      let last = 0, got = 0; const before = a.bytes;
+      try {
+        await copy(AREA + a.id, all, { ...job, again, tell: (done, total, bytes) => {
+          got = bytes; $('keep-bar').max = total; $('keep-bar').value = done;
+          if (done - last >= 25 || done === total) { last = done; $('keep-count').textContent = `${Math.round((done / total) * 100)}%, ${size(before + bytes)}`; }
+        } });
+      } finally { a.bytes = before + got; }
       if ($('keep-names').checked || a.names) { say('Saving the place names.'); $('keep-bar').removeAttribute('value'); await copy(NAMES, [here('places/places.tsv')], { ...job, again }); a.names = true; }
       a.done = true; a.date = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); a.map = edition?.map || '';
       say(`${a.name} is saved on this device.`);
@@ -204,7 +208,7 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
     let bytes = 0;
     for (let z = WHOLE + 1; z <= DEEP; z++) {
       const [x0, y0, x1, y1] = span(e, z), n = (x1 - x0 + 1) * (y1 - y0 + 1), picks = [];
-      for (let i = 0; i < Math.min(4, n); i++) picks.push(here(`tiles/osm-vector/${z}/${x0 + Math.floor(Math.random() * (x1 - x0 + 1))}/${y0 + Math.floor(Math.random() * (y1 - y0 + 1))}`));
+      for (let i = 0; i < Math.min(10, n); i++) picks.push(here(`tiles/osm-vector/${z}/${x0 + Math.floor(Math.random() * (x1 - x0 + 1))}/${y0 + Math.floor(Math.random() * (y1 - y0 + 1))}`));
       const got = await Promise.all(picks.map((u) => fetch(u, DIRECT).then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0))).then((b) => b.byteLength).catch(() => 0)));
       bytes += (got.reduce((s, v) => s + v, 0) / got.length) * n;
     }

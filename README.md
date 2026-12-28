@@ -115,7 +115,7 @@ the car, or anywhere the house wifi isn't.
 1. Open the atlas at its secure address on the phone (see [Add the secure address](#add-the-secure-address) for the
    one-off set-up).
 2. Choose **Maps**, move the map to where you're going, and choose **Save the map on screen**. It says how big that
-   is before it starts. A town and its district is usually 5 to 60 MB.
+   is before it starts. A town and its district is usually 2 to 60 MB.
 3. Tick **With place names for the Finder** to take the Finder's 169,000 places along too, about 9 MB.
 
 Save as many areas as you like. Each is listed under **On this device** with **Show**, **Update** and **Remove**, and
