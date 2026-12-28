@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e363e">
 <link rel="icon" href="img/disc.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Offline Atlas">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="atlas.css">
 <style id="page-size"></style>
@@ -84,6 +88,18 @@
       <button type="button" value="chart"><img src="img/look-chart.jpg" alt="" width="104" height="70"><b>Old chart</b><small>Drawn in brown ink on parchment.</small></button>
       <button type="button" value="night"><img src="img/look-night.jpg" alt="" width="104" height="70"><b>Night</b><small>Dark, so it's easy on your eyes after sunset.</small></button>
       <button type="button" value="satellite"><img src="img/look-satellite.jpg" alt="" width="104" height="70"><b>Satellite</b><small>Photos from space. Sharp enough for paddocks and dams, not houses.</small></button>
+      <section id="keep" hidden>
+        <h3>On this device</h3>
+        <p id="keep-say"></p>
+        <a id="keep-how" class="big" hidden>Set up this device</a>
+        <button type="button" id="keep-save" class="big">Save the map on screen</button>
+        <label id="keep-names-row"><input type="checkbox" id="keep-names"> With place names for the Finder</label>
+        <div id="keep-ask" hidden><p id="keep-ask-what"></p><span><button type="button" id="keep-yes" class="big">Save it</button><button type="button" id="keep-no" class="big">Not now</button></span></div>
+        <div id="keep-going" hidden><progress id="keep-bar"></progress><span id="keep-count"></span><button type="button" id="keep-stop">Stop</button></div>
+        <ul id="keep-list"></ul>
+        <p id="keep-room"></p>
+        <p id="keep-tip" hidden>On an iPhone or iPad, put the atlas on your Home Screen (the Share button, then Add to Home Screen) and open it from there. Otherwise Safari clears saved maps after a week without a visit.</p>
+      </section>
     </aside>
 
     <aside class="panel" id="key" hidden>

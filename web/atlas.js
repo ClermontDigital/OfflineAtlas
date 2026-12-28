@@ -6,8 +6,11 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // always ask the server: it lets browsers keep the list of maps for a month, which would hide one that's been added since
   const json = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [cfg, towns, tiles, app, edition, routing] = await Promise.all(['atlas.config.json', 'places/towns.json', 'tiles/index.json', 'version.json', 'places/edition.json', 'places/routes.json'].map(json));
-  const numbered = tiles?.includes('numbers') ? await json('places/numbers.json') : null;
+  // is the server there? When maps are saved on this device (offline.js) the page opens without it
+  const reached = fetch('version.json?live', { cache: 'no-store', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(4000) } : {}) }).then((r) => r.ok).catch(() => false);
+  const [cfg, towns, tiles, app, edition, routing, live] = await Promise.all([...['atlas.config.json', 'places/towns.json', 'tiles/index.json', 'version.json', 'places/edition.json', 'places/routes.json'].map(json), reached]);
+  const away = !live && !!navigator.serviceWorker?.controller;
+  const numbered = !away && tiles?.includes('numbers') ? await json('places/numbers.json') : null;
   cfg.towns = towns; cfg.numbers = !!numbered;
   const [W, S, E, N] = cfg.bounds;
   const cell = cfg.cell;
@@ -55,7 +58,7 @@
   };
 
   /* --- which map to draw --- */
-  const hasPhotos = !!tiles?.includes('satellite');
+  const hasPhotos = !away && !!tiles?.includes('satellite');
   const asked = params.get('look') || (embed ? '' : localStorage.getItem('atlas-look')) || 'atlas';
   let look = atlasLooks[asked] && (asked !== 'satellite' || hasPhotos) ? asked : 'atlas';
 
@@ -73,7 +76,7 @@
   if (isSecureContext) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
   let complained = false;
   map.on('error', (e) => {
-    if (complained || !/tiles\/osm-vector/.test(String(e.error?.url || e.error?.message || ''))) return;
+    if (complained || away || !/tiles\/osm-vector/.test(String(e.error?.url || e.error?.message || ''))) return;
     complained = true; notice('The detailed map is missing. Run update.sh to download it, then refresh.');
   });
 
@@ -163,7 +166,7 @@
   map.on('load', () => pins());
 
   /* --- Maps: the same place in other inks, or from above --- */
-  const lookButtons = [...document.querySelectorAll('#looks button')];
+  const lookButtons = [...document.querySelectorAll('#looks > button')];
   const paintKey = (dl, C) => {
     for (const k of dl.querySelectorAll('.road')) { k.style.setProperty('--a', C[k.dataset.ink]); k.style.setProperty('--b', C[`${k.dataset.ink}Edge`]); }
     for (const [v, c] of Object.entries({ track: C.track, rail: C.rail, river: C.river, border: C.border, route: C.route, bg: C.dark ? C.sea : C.paper, ink: C.ink })) dl.style.setProperty(`--k-${v}`, c);
@@ -179,15 +182,22 @@
   function setLook(next) {
     if (next === look) return;
     look = next; inks(); if (!embed) localStorage.setItem('atlas-look', look);
-    map.once('style.load', () => { atlasIcons(map, look); pins(); drawLine(); drawRoute(); });
+    map.once('style.load', () => { atlasIcons(map, look); pins(); drawLine(); drawRoute(); kept?.draw(); });
     map.setStyle(atlasStyle(cfg, look), { diff: false });
   }
   for (const b of lookButtons) {
-    if (b.value === 'satellite' && !hasPhotos) { b.disabled = true; b.querySelector('small').textContent = 'Not downloaded. Set ATLAS_SATELLITE=yes in .env, then run update.sh.'; }
+    if (b.value === 'satellite' && !hasPhotos) { b.disabled = true; b.querySelector('small').textContent = away ? 'Not kept on this device.' : 'Not downloaded. Set ATLAS_SATELLITE=yes in .env, then run update.sh.'; }
     b.addEventListener('click', () => setLook(b.value));
   }
   inks();
   if (asked === 'satellite' && !hasPhotos) notice("The satellite pictures aren't downloaded, so this is the atlas map.", 6000);
+
+  /* --- maps saved on this device, for when the server is out of reach (offline.js). Not in the app, which has it all --- */
+  let kept = null;
+  if (!embed && !edition?.app) {
+    import('./offline.js').then((m) => m.keeping({ map, cfg, edition, version, away, $, notice, day })).then((k) => { kept = k; if (map.loaded()) k.draw(); else map.once('load', () => k.draw()); }).catch(() => {});
+    if (away) notice('Away from the atlas: showing the maps saved on this device.', 7000);
+  }
 
   /* --- Finder --- */
   const KINDS = { P: 'Town', PPLA: 'State capital', PPLC: 'Capital city', PPLX: 'Suburb', PPLL: 'Locality', HMSD: 'Homestead', FRM: 'Farm', STM: 'Creek or river', WLL: 'Bore or well', WTRH: 'Waterhole', SPNG: 'Spring', DAM: 'Dam', LK: 'Lake', RSV: 'Reservoir', RES: 'Reserve', PRK: 'Park', MT: 'Mountain', HLL: 'Hill', ISL: 'Island', BCH: 'Beach', BAY: 'Bay', HSP: 'Hospital', AIRP: 'Airport', RSTN: 'Railway station' };
@@ -373,7 +383,8 @@
   });
 
   /* --- Directions: the routing engine beside the atlas (Valhalla) works them out from OpenStreetMap's roads --- */
-  const router = routing ? String(edition?.routesUrl || `${location.protocol}//${location.hostname}:${edition?.routesPort || 8096}`).replace(/\/$/, '') : '';
+  // on the secure address (https.sh) the routing engine is passed on under /routes: a secure page can't ask a plain port
+  const router = routing && !away ? String(edition?.routesUrl || (location.protocol === 'https:' ? `${location.origin}/routes` : `${location.protocol}//${location.hostname}:${edition?.routesPort || 8096}`)).replace(/\/$/, '') : '';
   const HOW = { auto: 'by car', pedestrian: 'on foot', bicycle: 'by bike', boat: 'by boat' };
   // By boat needs no engine: the page works the way out itself from the map's water (water.js)
   const KNOT = 1852 / 3600, KNOTS = [4, 6, 10, 15, 20, 30];
@@ -602,7 +613,7 @@
     if (next >= 0 && !narrow()) $('r-stops').children[next].querySelector('input').focus();
     if (!trips.length && !$('r-status').textContent.startsWith('Working')) {
       $('r-status').textContent = 'Type a place or an address for each end, or click the map.';
-      if (!router) { $('r-roads').hidden = false; $('r-roads').textContent = edition?.app ? 'By road needs the road network. Choose Download and Update Maps (Ctrl+U, or Cmd+U on a Mac) and tick Directions.' : "By road isn't set up on this copy. The README says how to add it."; return; }
+      if (!router) { $('r-roads').hidden = false; $('r-roads').textContent = away ? 'By road needs the atlas, which is out of reach. By boat works from the maps saved on this device.' : edition?.app ? 'By road needs the road network. Choose Download and Update Maps (Ctrl+U, or Cmd+U on a Mac) and tick Directions.' : "By road isn't set up on this copy. The README says how to add it."; return; }
       if (mode === 'boat') return;
       const up = await fetch(`${router}/status`, AbortSignal.timeout ? { signal: AbortSignal.timeout(5000) } : {}).then((r) => r.ok).catch(() => false);
       if (!up && !trips.length) $('r-status').textContent = "The directions engine isn't running. Start the offline-atlas-routes container, then try again.";
