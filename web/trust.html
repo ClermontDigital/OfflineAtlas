@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Offline Atlas: set up this device</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e363e">
+<link rel="icon" href="img/disc.svg" type="image/svg+xml">
+<style>
+/* The same mid-90s atlas as the map page: marbled frame, bevelled buttons, gold title. */
+@font-face { font-family: Cinzel; src: url(fonts/cinzel-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --putty: #cbc5b2; --hi: #f8f4e6; --lo: #78725f; --dk: #2c2a22; --ink: #1d1b16; --paper: #fffdf3; --teal: #0e363e; --gold: #f0c24b; --red: #a3161c;
+  --out: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--dk), inset 2px 2px 0 #e4dfcf, inset -2px -2px 0 var(--lo);
+  --in: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi), inset 2px 2px 0 var(--dk);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--teal) url(img/marble.png); color: var(--ink); font: 16px/1.5 Arial, Helvetica, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+header h1 { margin: 0; font: 700 28px/1 Cinzel, 'Times New Roman', serif; color: var(--gold); text-shadow: 2px 2px 0 #000; }
+main { max-width: 660px; margin: 0 auto 28px; padding: 0 10px; }
+.sheet { background: var(--paper); box-shadow: 0 0 0 2px var(--dk), 0 0 0 5px var(--putty), 0 0 0 6px var(--dk); padding: 20px 22px 24px; }
+h2 { margin: 0 0 8px; font: 700 23px/1.2 Cinzel, 'Times New Roman', serif; color: var(--teal); }
+h3 { margin: 26px 0 8px; font: 700 18px/1.25 Cinzel, 'Times New Roman', serif; color: var(--teal); }
+p { margin: 0 0 12px; max-width: 62ch; }
+ol { margin: 0 0 12px; padding-left: 24px; } li { margin-bottom: 6px; }
+.big { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 6px 18px; background: var(--putty); box-shadow: var(--out); color: var(--ink); font-weight: 700; text-decoration: none; }
+.big:active { box-shadow: var(--in); } .big:focus-visible, summary:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+details { margin-bottom: 6px; background: #f3efdf; box-shadow: var(--in); }
+summary { padding: 11px 14px; font-weight: 700; cursor: pointer; }
+details > div { padding: 2px 14px 10px; }
+.small { font-size: 14px; color: #3d392c; }
+code { font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header><img src="img/disc.svg" alt="" width="42" height="42"><h1>Offline Atlas</h1></header>
+<main><div class="sheet">
+  <h2>Keep maps on this device</h2>
+
+  <div id="off" hidden>
+    <p>This atlas doesn't have a secure address yet, and a phone or tablet will only keep maps from one.</p>
+    <p>Whoever runs the atlas can switch it on: the README's section "On a phone, away from the server" says how. It takes a few minutes and needs no internet.</p>
+    <p><a class="big" href="./">Back to the atlas</a></p>
+  </div>
+
+  <div id="on" hidden>
+    <p>A phone or tablet can keep parts of the map for when it's out of reach of this atlas. Browsers only allow that at a secure address, and this atlas vouches for its own with a certificate it made itself. So each device has to be told, once, to trust it.</p>
+    <p class="small">The certificate can only vouch for addresses on a home network like this one. It's no use for imitating any other website.</p>
+
+    <h3>1. Get the certificate</h3>
+    <p><a class="big" id="get" href="places/atlas-root.crt" download="offline-atlas.crt">Download the certificate</a></p>
+
+    <h3>2. Tell this device to trust it</h3>
+    <details data-for="ios"><summary>iPhone or iPad</summary><div>
+      <p>Use Safari for step 1, and tap Allow when it asks.</p>
+      <ol>
+        <li>Open <b>Settings</b>. Near the top, tap <b>Profile Downloaded</b>.</li>
+        <li>Tap <b>Install</b>, enter your passcode, then tap <b>Install</b> twice more.</li>
+        <li>Still in Settings, go to <b>General</b>, <b>About</b>, <b>Certificate Trust Settings</b>, right at the bottom.</li>
+        <li>Switch on <b>Offline Atlas</b>.</li>
+      </ol>
+    </div></details>
+    <details data-for="android"><summary>Android phone or tablet</summary><div>
+      <ol>
+        <li>Open <b>Settings</b> and search for <b>CA certificate</b>. On most phones it's under Security, More security settings, Encryption and credentials, Install a certificate.</li>
+        <li>Tap <b>CA certificate</b>, then <b>Install anyway</b>.</li>
+        <li>Pick <b>offline-atlas.crt</b> from Downloads.</li>
+      </ol>
+      <p class="small">Chrome goes by this setting. Firefox on Android doesn't.</p>
+    </div></details>
+    <details data-for="mac"><summary>Mac</summary><div>
+      <ol>
+        <li>Open the downloaded file. Keychain Access opens and adds it to <b>login</b>.</li>
+        <li>Find <b>Offline Atlas</b> in the list and double-click it.</li>
+        <li>Open <b>Trust</b>, set "When using this certificate" to <b>Always Trust</b>, close the window and enter your password.</li>
+      </ol>
+      <p class="small">That covers Safari and Chrome. Firefox keeps its own list: Settings, Privacy &amp; Security, View Certificates, Authorities, Import.</p>
+    </div></details>
+    <details data-for="windows"><summary>Windows</summary><div>
+      <ol>
+        <li>Open the downloaded file and click <b>Install Certificate</b>.</li>
+        <li>Choose <b>Current User</b>, then <b>Place all certificates in the following store</b>.</li>
+        <li>Click <b>Browse</b>, pick <b>Trusted Root Certification Authorities</b>, then Next, Finish and Yes.</li>
+      </ol>
+      <p class="small">That covers Edge and Chrome. Firefox keeps its own list: Settings, Privacy &amp; Security, View Certificates, Authorities, Import.</p>
+    </div></details>
+    <details data-for="linux"><summary>Linux or a Chromebook</summary><div>
+      <p>In Chrome: Settings, Privacy and security, Security, Manage certificates, then import the file as a trusted authority for websites. Firefox: Settings, Privacy &amp; Security, View Certificates, Authorities, Import.</p>
+    </div></details>
+
+    <h3>3. Open the atlas at its secure address</h3>
+    <p><a class="big" id="go" href="./">Open the secure atlas</a></p>
+    <p>There, choose <b>Maps</b>, move the map to the place you want, and choose <b>Save the map on screen</b>. If the browser warns that the connection isn't private, step 2 hasn't taken yet: close the browser and open it again.</p>
+    <p id="home" hidden>On an iPhone or iPad, also put the secure atlas on your Home Screen (the Share button, then Add to Home Screen) and open it from there. Safari clears saved maps after a week without a visit otherwise.</p>
+
+    <h3>If you'd like to check</h3>
+    <p class="small">This atlas's certificate has this fingerprint (SHA-256), and is good until <span id="until"></span>. Your device shows the same letters and numbers when you install it.</p>
+    <p><code id="print"></code></p>
+    <p class="small">To undo this later, remove "Offline Atlas" from the same place you added it.</p>
+  </div>
+</div></main>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const https = await fetch('places/https.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!https) { $('off').hidden = false; return; }
+  $('on').hidden = false;
+  // the secure address this device should use: the one it's already using if the certificate covers it
+  const name = https.names.includes(location.hostname) ? location.hostname : https.names[0];
+  $('go').href = `https://${name}:${https.port}/`;
+  $('go').textContent = `Open https://${name}:${https.port}`;
+  $('print').textContent = https.fingerprint;
+  const until = new Date(https.until); $('until').textContent = isNaN(until) ? https.until : until.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const ua = navigator.userAgent, ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const kind = /iPad|iPhone|iPod/.test(ua) || ipad ? 'ios' : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : 'linux';
+  document.querySelector(`details[data-for=${kind}]`).open = true;
+  $('home').hidden = kind !== 'ios';
+})();
+</script>
+</body>
+</html>
