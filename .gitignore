@@ -2,6 +2,7 @@ data/*
 !data/places/
 data/places/*
 !data/places/.gitkeep
+https/
 .env
 .DS_Store
 *.log
