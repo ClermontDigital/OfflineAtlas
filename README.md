@@ -324,7 +324,7 @@ Then:
 docker compose up -d
 ```
 
-`update.sh` runs `https.sh`, which needs `openssl`. It makes the certificate in `https/` and says where the secure
+`update.sh` runs `https.sh`, which needs `openssl`. It makes the certificates in `https/` and says where the secure
 atlas is, usually `https://<this computer>:8443`. `docker compose` starts a small third container,
 [Caddy](https://caddyserver.com), which answers there and passes everything on to the map and the routing engine.
 
@@ -336,13 +336,20 @@ the certificate, tell the device to trust it, open the secure address. The Maps 
   ways people reach it, with commas and no spaces: `ATLAS_HTTPS_NAMES=192.168.1.20,atlas.local`. A fixed address or a
   name is better than one that moves: a browser keeps saved maps under the address they were saved from, so maps
   saved at the old address stay there, and the new address starts empty.
-- **What the certificate can do.** It can only vouch for addresses on a home network (`192.168.x.x`, `10.x.x.x`
-  and the like, and names ending `.local`, `.lan`, `.home.arpa` or `.internal`) plus any other names you list. A
-  device that trusts it won't accept it for any other website.
-- **Keep `https/root.key` to yourself.** Anyone who has it can pretend to be your atlas to the devices that trust
-  it. It never leaves the server, and it isn't in the page or in `data/`.
-- The certificate lasts ten years. `./https.sh --new` makes a fresh one, and then every device has to trust the new
-  one. The container renews its own short-lived certificates from it by itself.
+- **What the certificate can do.** It can only vouch for web addresses on a home or office network (`192.168.x.x`,
+  `10.x.x.x` and the like, and names ending `.local` or `.home.arpa`) plus any other names you list, which `https.sh`
+  spells out when it makes it. A device that trusts it won't accept it for a public website.
+- **Keep `https/root.key` to yourself.** Anyone who has it can pretend to be your atlas, or another address on your
+  network, to the devices that trust it. It stays on the server: it isn't in the page or in `data/`, and no container
+  is given it. The Caddy container only gets a second certificate, for the atlas's own addresses.
+- **Once a year, run `./https.sh` or `./update.sh`.** The certificate devices trust lasts ten years. The one the
+  container answers with lasts a little over two, and running either script in its second year renews it. The
+  container picks the new one up within a week by itself, or straight away with
+  `docker compose up -d --force-recreate https`.
+- **To be sure a device got the right certificate**, compare the fingerprint `https.sh` prints with the one the
+  device shows in the certificate's details. The page that hands it out is plain `http`, so on a network you don't
+  trust, check.
+- `./https.sh --new` makes a fresh certificate and destroys the old key. Every device then has to trust the new one.
 - Trusting the certificate is only needed to save or update maps. Once an area is saved, the device opens it with no
   server at all.
 

@@ -9,7 +9,8 @@
   satellite pictures, road names and street numbers stay on the server
 - **A secure address for the atlas**, which phones need before they'll keep anything: `ATLAS_HTTPS=yes` and
   `https` in `COMPOSE_PROFILES`. It needs no internet. `https.sh` makes the atlas its own certificate, which can only
-  vouch for home-network addresses, and a small Caddy container answers on port 8443. Each device is told once to
+  vouch for home and office network addresses, never a public website, and a small Caddy container answers on
+  port 8443. Each device is told once to
   trust it: `trust.html` on the atlas walks through it for iPhone, Android, Mac and Windows
 - The atlas can go on a phone's Home Screen as an app
 - Nothing changes for a copy that doesn't switch this on, or for the Mac and Windows app, which already has all its

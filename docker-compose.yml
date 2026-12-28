@@ -36,22 +36,21 @@ services:
     restart: ${ATLAS_RESTART:-unless-stopped}
 
   # A secure address (https), so phones and tablets can keep maps for when they're away: only with https in
-  # COMPOSE_PROFILES in .env, after https.sh has made the certificate in https/
+  # COMPOSE_PROFILES in .env, after https.sh has made the certificates in https/
   https:
     image: caddy:2.11.9-alpine
     container_name: offline-atlas-https
     profiles: [https]
-    command: ["caddy", "run", "--config", "/https/Caddyfile", "--adapter", "caddyfile"]
+    # started again once a week, which is when it picks up a certificate that https.sh has renewed
+    entrypoint: ["/bin/sh", "-c", "trap 'kill $$p 2>/dev/null; exit 0' TERM INT; while :; do timeout 604800 caddy run --config /https/Caddyfile --adapter caddyfile & p=$$!; wait $$p || sleep 5; done"]
     ports:
       - "${ATLAS_HTTPS_PORT:-8443}:${ATLAS_HTTPS_PORT:-8443}"
+    # only the certificate for this atlas's own addresses: the one devices trust (https/root.key) stays outside
     volumes:
-      - ./https:/https:ro
-    # its own certificates are made again at every start, so nothing of its own needs keeping
+      - ./https/proxy:/https:ro
     tmpfs: [/tmp, /data, /config]
     mem_limit: ${ATLAS_HTTPS_MEMORY:-64m}
     read_only: true
-    # reads the certificate's key whoever owns the file; the program itself is marked as allowed to open low ports
     cap_drop: [ALL]
-    cap_add: [DAC_READ_SEARCH, NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     restart: ${ATLAS_RESTART:-unless-stopped}
