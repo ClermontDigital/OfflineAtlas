@@ -106,7 +106,9 @@ h1 { margin: 0; font: 700 30px/1 var(--title); letter-spacing: .02em; white-spac
 .tools .slim { display: none; }
 #route { position: relative; gap: 8px; }
 #r-form { display: flex; flex-direction: column; gap: 8px; }
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; } #r-modes button { flex-direction: column; gap: 1px; font-size: 13px; padding: 5px 2px; } #r-modes button:disabled { opacity: .45; cursor: default; }
+#r-boat .speed { display: flex; align-items: center; gap: 8px; margin: 0; } #r-boat select { flex: 1; min-height: 34px; font: inherit; }
+#r-boat .warn { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; border-left: 3px solid var(--teal); padding-left: 8px; }
 .modes button, .route-tools button, #printing .big { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 8px; border: 0; background: var(--putty); box-shadow: var(--out); font-weight: 700; cursor: pointer; }
 .modes svg, #printing .big svg { width: 22px; height: 22px; fill: none; stroke: var(--teal); stroke-width: 2; flex: none; }
 .modes button[aria-pressed=true] { box-shadow: var(--in); background: var(--paper); }

@@ -51,12 +51,18 @@
           <button type="button" value="auto"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.5-5h13L21 12v4zM3 12h18M7 16v2.5M17 16v2.5"/><circle cx="7" cy="14" r=".6"/><circle cx="17" cy="14" r=".6"/></svg>Car</button>
           <button type="button" value="pedestrian"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M13 7l-2 6 3 3 1 6M11 13l-3 8M11 8l-4 3v3M13 8l4 4h3"/></svg>Walk</button>
           <button type="button" value="bicycle"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16L9 8h7l2.5 8M9 8l3.5 8 3.5-8M8 6h3M14.5 5H17"/></svg>Bike</button>
+          <button type="button" value="boat"><svg viewBox="0 0 24 24"><path d="M3 14h18l-2.5 5h-13zM12 14V4M12 5l6 6h-6M12 7l-4 4h4"/></svg>Boat</button>
         </div>
         <ol class="stops" id="r-stops"></ol>
         <div class="route-tools"><button type="button" id="r-add">Add a stop</button><button type="button" id="r-swap">Swap</button><button type="button" id="r-clear">Clear</button></div>
         <label class="check" id="r-dirt"><input type="checkbox" id="r-unpaved"> Keep off dirt roads</label>
+        <div id="r-boat" hidden>
+          <label class="speed">Speed <select id="r-knots"></select></label>
+          <p class="warn">A guide only, not for navigation. The atlas knows where the map shows water, not how deep it is, what fits under a bridge, or the tides, locks, weirs and speed limits.</p>
+        </div>
       </div>
       <p class="count" id="r-status" role="status"></p>
+      <p class="count" id="r-roads" hidden></p>
       <div class="route-out">
         <ul class="options" id="r-options"></ul>
         <ol class="steps" id="r-steps"></ol>

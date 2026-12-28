@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0 (28 December 2026)
+
+Suggested by Ricky, who was told by a Christmas lights cruise operator that "Google Maps for the water" doesn't
+exist for places with heaps of canals. Thanks, Ricky.
+
+- **Directions by boat**, anywhere the map has water: canals, rivers, harbours, lakes and the open coast. Choose
+  **Boat** in Directions and the way is drawn along the water, with each change of heading listed by compass point,
+  the distance in kilometres and nautical miles, and the time at the speed you pick (4 to 30 knots)
+- It needs nothing extra. The page works the way out itself from the map you already have, so it's there on every
+  copy, with or without the road directions, in the app and on a Home Assistant dashboard, and it covers the whole
+  region the map does
+- It's a guide to which way the water goes, not for navigation. It knows where the map shows water and nothing else:
+  not depth, tides, bridge heights, locks, weirs, speed limits or closed waters
+- A stop on land, such as a suburb's name, starts from the nearest water within about a kilometre that a boat can
+  leave, so ponds and pools nearby don't get in the way
+- Without the road network, Directions now opens with Boat and says how to add the rest, instead of being switched off
+
 ## 1.6.0 (22 December 2026)
 
 - An app for a Mac (Apple silicon, macOS 15 or later) or a Windows PC (64-bit Windows 10 or 11), for Australia. It

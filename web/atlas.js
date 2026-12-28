@@ -374,12 +374,16 @@
 
   /* --- Directions: the routing engine beside the atlas (Valhalla) works them out from OpenStreetMap's roads --- */
   const router = routing ? String(edition?.routesUrl || `${location.protocol}//${location.hostname}:${edition?.routesPort || 8096}`).replace(/\/$/, '') : '';
-  const HOW = { auto: 'by car', pedestrian: 'on foot', bicycle: 'by bike' };
+  const HOW = { auto: 'by car', pedestrian: 'on foot', bicycle: 'by bike', boat: 'by boat' };
+  // By boat needs no engine: the page works the way out itself from the map's water (water.js)
+  const KNOT = 1852 / 3600, KNOTS = [4, 6, 10, 15, 20, 30];
+  const waters = { tiles: `${location.origin}/tiles/osm-vector/tiles.json`, world: `${location.origin}/world.json`, states: `${location.origin}/states.json` };
+  const POINTS = [['north', '↑'], ['north-east', '↗'], ['east', '→'], ['south-east', '↘'], ['south', '↓'], ['south-west', '↙'], ['west', '←'], ['north-west', '↖']];
   const LETTERS = 'ABCDEFGHIJ';
   // the way each turn goes, for the list and the printed pages
   const TURN = { 1: '●', 2: '●', 3: '●', 4: '⚑', 5: '⚑', 6: '⚑', 7: '↑', 8: '↑', 9: '↗', 10: '→', 11: '↘', 12: '↷', 13: '↶', 14: '↙', 15: '←', 16: '↖', 17: '↑', 18: '↗', 19: '↖', 20: '↗', 21: '↖', 22: '↑', 23: '↗', 24: '↖', 25: '↑', 26: '↻', 27: '↗', 28: '≈', 29: '≈', 37: '↗', 38: '↖' };
   const restored = (() => { try { return JSON.parse(sessionStorage.getItem('atlas-route')) || {}; } catch { return {}; } })();
-  let mode = HOW[restored.mode] ? restored.mode : 'auto', avoidDirt = !!restored.dirt;
+  let mode = HOW[restored.mode] && (router || restored.mode === 'boat') ? restored.mode : router ? 'auto' : 'boat', avoidDirt = !!restored.dirt, knots = KNOTS.includes(restored.knots) ? restored.knots : 6;
   let stops = Array.isArray(restored.stops) && restored.stops.length >= 2 ? restored.stops.slice(0, 10) : [{}, {}];
   let trips = [], chosen = 0, routeTurn = 0, pickInto = null, stepAt = null;
   const has = (s) => Number.isFinite(s?.lat) && Number.isFinite(s?.lon);
@@ -389,7 +393,7 @@
   const decode = (s) => { const out = []; let i = 0, lat = 0, lon = 0; while (i < s.length) { for (const k of [0, 1]) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) lon += d; else lat += d; } out.push([lon / 1e6, lat / 1e6]); } return out; };
   // the road a way mostly uses, to tell the choices apart
   const via = (t) => { const by = new Map(); for (const l of t.legs) for (const m of l.maneuvers) { const n = m.street_names?.[0]; if (n) by.set(n, (by.get(n) || 0) + m.length); } return [...by].sort((a, b) => b[1] - a[1])[0]?.[0]; };
-  const summary = (t) => `${fmtKm(t.summary.length)}, about ${fmtTime(t.summary.time)} ${HOW[mode]}${avoidDirt && mode !== 'pedestrian' ? ', keeping off dirt roads where it can' : ''}.${t.summary.has_ferry ? ' Includes a ferry.' : ''}`;
+  const summary = (t) => t.boat ? `${fmtKm(t.summary.length)} (${(t.summary.length / 1.852).toFixed(t.summary.length < 18.52 ? 1 : 0)} nautical miles) by water, about ${t.summary.time > 172800 ? `${Math.floor(t.summary.time / 86400)} days ${Math.round((t.summary.time % 86400) / 3600)} h without stopping` : fmtTime(t.summary.time)} at ${knots} knots.` : `${fmtKm(t.summary.length)}, about ${fmtTime(t.summary.time)} ${HOW[mode]}${avoidDirt && mode !== 'pedestrian' ? ', keeping off dirt roads where it can' : ''}.${t.summary.has_ferry ? ' Includes a ferry.' : ''}`;
 
   function stopPins() {
     const last = stops.length - 1;
@@ -463,11 +467,11 @@
   }
   function forget() {
     ++routeTurn; trips = []; chosen = 0; stepAt = null; drawRoute();
-    $('r-options').replaceChildren(); $('r-steps').replaceChildren(); $('r-status').textContent = router ? 'Type a place or an address for each end, or click the map.' : '';
+    $('r-options').replaceChildren(); $('r-steps').replaceChildren(); $('r-status').textContent = 'Type a place or an address for each end, or click the map.';
     for (const el of document.querySelectorAll('.route-key')) el.hidden = true;
   }
   function changed(fit = true) {
-    try { sessionStorage.setItem('atlas-route', JSON.stringify({ mode, dirt: avoidDirt, stops: stops.map((s) => (has(s) ? s : {})) })); } catch { /* private browsing */ }
+    try { sessionStorage.setItem('atlas-route', JSON.stringify({ mode, dirt: avoidDirt, knots, stops: stops.map((s) => (has(s) ? s : {})) })); } catch { /* private browsing */ }
     if (has(stops[0]) && has(stops[stops.length - 1])) routeNow(stops.filter(has), fit); else forget();
   }
   const why = (d) => {
@@ -477,7 +481,45 @@
     if (c === 442 || c === 170 || c === 443) return `There's no way between these ${HOW[mode]} on the map.${avoidDirt && mode !== 'pedestrian' ? ' Try without keeping off dirt roads.' : ''}`;
     return `The directions engine couldn't do that${d?.error ? `: ${d.error}` : ''}.`;
   };
+  /* The way by water, leg by leg, made to look like what the road engine sends so the list, the map and the printed
+     pages treat it the same. A step is a stretch that keeps to one point of the compass. */
+  async function boatNow(set, fit) {
+    const mine = ++routeTurn;
+    stepAt = null; $('r-options').replaceChildren(); $('r-steps').replaceChildren(); $('r-status').textContent = 'Working out the way by water.';
+    let W, legs;
+    try {
+      W = await import('./water.js'); legs = [];
+      for (let i = 0; i < set.length - 1; i++) { legs.push(await W.boatWay(maplibregl, waters, set[i], set[i + 1], () => mine === routeTurn)); }
+    } catch (e) {
+      if (mine !== routeTurn || e?.code === 'stopped') return;
+      trips = []; drawRoute();
+      $('r-status').textContent = e?.code === 'from' || e?.code === 'to' ? "One of the points isn't near water on the map. Put it on the water, or closer to it."
+        : e?.code === 'apart' ? "No water on the map joins these. There may be a lock, a weir or a dam between them, or it's too far to follow a river in one go: add a stop along the way."
+          : "The way by water couldn't be worked out on this device.";
+      return;
+    }
+    if (mine !== routeTurn) return;
+    const point = (p, q) => POINTS[Math.round(W.bearing(p, q) / 45) % 8];
+    const trip = { boat: true, legs: legs.map((leg, li) => {
+      const line = leg.line, least = Math.max(60, leg.metres / 60), maneuvers = [];
+      let cur = null;
+      for (let i = 0; i < line.length - 1; i++) {
+        const d = W.between(line[i], line[i + 1]), pt = point(line[i], line[i + 1]);
+        // a new step when the heading changes for long enough to matter
+        if (!cur || (pt !== cur.pt && d >= least)) { cur = { type: maneuvers.length ? 8 : 1, pt, arrow: pt[1], begin_shape_index: i, length: 0 }; maneuvers.push(cur); }
+        cur.length += d / 1000;
+      }
+      maneuvers.forEach((m, i) => { m.instruction = i ? `Turn to the ${m.pt[0]}` : `Head ${m.pt[0]}${li ? '' : leg.ashore[0] > 60 ? `, from the water ${fmtKm(leg.ashore[0] / 1000)} from the start` : ''}`; });
+      maneuvers.push({ type: 4, arrow: '⚑', begin_shape_index: line.length - 1, length: 0, instruction: `${li === legs.length - 1 ? 'Arrive' : `Stop ${LETTERS[li + 1]}`}${leg.ashore[1] > 60 ? `: the nearest water is ${fmtKm(leg.ashore[1] / 1000)} away` : ''}` });
+      return { maneuvers, summary: { length: leg.metres / 1000, time: leg.metres / (knots * KNOT) } };
+    }) };
+    trip.shapes = legs.map((l) => l.line); trip.line = trip.shapes.flatMap((c, i) => (i ? c.slice(1) : c));
+    trip.summary = { length: trip.legs.reduce((a, l) => a + l.summary.length, 0), time: trip.legs.reduce((a, l) => a + l.summary.time, 0) };
+    trips = [trip]; chosen = 0; showTrips();
+    if (fit) fitRoute();
+  }
   async function routeNow(set, fit = true) {
+    if (mode === 'boat') return boatNow(set, fit);
     const mine = ++routeTurn;
     if (!router) return;
     stepAt = null; $('r-options').replaceChildren(); $('r-steps').replaceChildren(); $('r-status').textContent = 'Working out the way.';
@@ -507,6 +549,7 @@
   // a point marked on the map is named after the road it's on, once the route says which
   function nameMarked() {
     const t = trips[0], set = stops.filter(has);
+    if (t.boat) return;
     set.forEach((s, i) => {
       if (!s.marked || s.named) return;
       const leg = t.legs[Math.min(i, t.legs.length - 1)], ms = leg.maneuvers, road = i < t.legs.length ? ms[0]?.street_names?.[0] : ms[ms.length - 2]?.street_names?.[0];
@@ -530,7 +573,7 @@
       if (t.legs.length > 1) out.push(Object.assign(document.createElement('li'), { className: 'leg', textContent: `${LETTERS[li]} to ${LETTERS[li + 1]}: ${set[li + 1]?.name || ''}, ${fmtKm(leg.summary.length)}` }));
       for (const mv of leg.maneuvers) {
         const item = document.createElement('li'), b = document.createElement('button'), arrow = document.createElement('i'), text = document.createElement('span'), odo = document.createElement('b'), start = at;
-        b.type = 'button'; arrow.textContent = TURN[mv.type] || '↑'; arrow.setAttribute('aria-hidden', 'true'); text.textContent = mv.instruction;
+        b.type = 'button'; arrow.textContent = mv.arrow || TURN[mv.type] || '↑'; arrow.setAttribute('aria-hidden', 'true'); text.textContent = mv.instruction;
         if (mv.length > 0 && !/^[456]$/.test(mv.type)) text.append(Object.assign(document.createElement('small'), { textContent: `Then ${fmtKm(mv.length)}` }));
         odo.textContent = `${start.toFixed(1)} km`; odo.title = 'Distance from the start';
         b.append(arrow, text, odo);
@@ -550,8 +593,6 @@
   async function routePanel(show) {
     hideSuggest();
     if (!show) { pickInto = null; cursor(); return; }
-    $('r-form').hidden = !router;
-    if (!router) { $('r-status').textContent = edition?.app ? 'Directions need their road network. Choose Download and Update Maps (Ctrl+U, or Cmd+U on a Mac) and tick Directions.' : "Directions aren't set up on this copy. The README says how to add them."; return; }
     const last = stops.length - 1;
     // something found in the Finder becomes where you're going
     if (found && !has(stops[last]) && !stops[last].text) { const p = found; found = null; setStop(last, p); }
@@ -561,15 +602,22 @@
     if (next >= 0 && !narrow()) $('r-stops').children[next].querySelector('input').focus();
     if (!trips.length && !$('r-status').textContent.startsWith('Working')) {
       $('r-status').textContent = 'Type a place or an address for each end, or click the map.';
+      if (!router) { $('r-roads').hidden = false; $('r-roads').textContent = edition?.app ? 'By road needs the road network. Choose Download and Update Maps (Ctrl+U, or Cmd+U on a Mac) and tick Directions.' : "By road isn't set up on this copy. The README says how to add it."; return; }
+      if (mode === 'boat') return;
       const up = await fetch(`${router}/status`, AbortSignal.timeout ? { signal: AbortSignal.timeout(5000) } : {}).then((r) => r.ok).catch(() => false);
       if (!up && !trips.length) $('r-status').textContent = "The directions engine isn't running. Start the offline-atlas-routes container, then try again.";
     }
   }
   for (const b of document.querySelectorAll('#r-modes button')) {
     b.setAttribute('aria-pressed', b.value === mode);
-    b.addEventListener('click', () => { mode = b.value; for (const o of document.querySelectorAll('#r-modes button')) o.setAttribute('aria-pressed', o.value === mode); $('r-dirt').hidden = mode === 'pedestrian'; changed(); });
+    b.disabled = !router && b.value !== 'boat';
+    b.addEventListener('click', () => { mode = b.value; for (const o of document.querySelectorAll('#r-modes button')) o.setAttribute('aria-pressed', o.value === mode); extras(); changed(); });
   }
-  $('r-dirt').hidden = mode === 'pedestrian';
+  // what goes under the stops: dirt roads for wheels, a speed and a warning for a boat
+  function extras() { $('r-dirt').hidden = mode === 'pedestrian' || mode === 'boat'; $('r-boat').hidden = mode !== 'boat'; }
+  extras();
+  $('r-knots').replaceChildren(...KNOTS.map((k) => Object.assign(document.createElement('option'), { value: k, textContent: `${k} knots`, selected: k === knots })));
+  $('r-knots').addEventListener('change', () => { knots = +$('r-knots').value; changed(false); });
   $('r-unpaved').checked = avoidDirt;
   $('r-unpaved').addEventListener('change', () => { avoidDirt = $('r-unpaved').checked; changed(); });
   $('r-add').addEventListener('click', () => { if (stops.length >= 10) return; stops.splice(stops.length - 1, 0, {}); drawStops(); $('r-stops').children[stops.length - 2].querySelector('input').focus(); });
@@ -583,7 +631,7 @@
   map.on('click', 'route-alt', (e) => { const i = e.features?.[0]?.properties?.i; if (!measuring && Number.isInteger(i) && trips[i]) { chosen = i; stepAt = null; showTrips(); } });
   map.on('mouseenter', 'route-alt', () => { if (!measuring) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', 'route-alt', cursor);
-  map.once('load', () => { drawRoute(); if (router && has(stops[0]) && has(stops[stops.length - 1])) changed(false); });
+  map.once('load', () => { drawRoute(); if ((router || mode === 'boat') && has(stops[0]) && has(stops[stops.length - 1])) changed(false); });
 
   /* --- Print, Save as PDF and Save as image: the pages are drawn on a canvas, so all three come out the same --- */
   const sheet = $('sheet');
@@ -732,19 +780,19 @@
       const { c, g } = blank(P, dpi);
       header(g, k, P, `Directions: ${name}`, `Page ${p + 2} of ${n + 1}`);
       g.fillStyle = '#000'; g.font = sans(k, 11, '700'); g.fillText(clip(g, summary(t), cw * k), EDGE * k, (EDGE + 15.5) * k);
-      g.font = sans(k, 8); g.fillStyle = '#444'; g.fillText('The figure beside each turn is the distance from the start, to check against the odometer.', EDGE * k, (EDGE + 19.5) * k);
+      g.font = sans(k, 8); g.fillStyle = '#444'; g.fillText(t.boat ? 'The figure beside each step is the distance from the start. A guide only, not for navigation.' : 'The figure beside each turn is the distance from the start, to check against the odometer.', EDGE * k, (EDGE + 19.5) * k);
       g.strokeStyle = '#999'; g.lineWidth = 0.2 * k; g.beginPath(); g.moveTo((EDGE + colW + 4) * k, top * k); g.lineTo((EDGE + colW + 4) * k, bottom * k); g.stroke();
       for (const it of list) {
         const x = it.x * k, y = it.y * k;
         if (it.head) { g.fillStyle = '#000'; g.font = sans(k, 9.5, '700'); g.fillText(clip(g, it.head, colW * k), x, y + 4.2 * k); continue; }
         g.fillStyle = '#e9e4d3'; g.fillRect(x, y + 0.6 * k, 5.4 * k, 5.4 * k); g.strokeStyle = '#1d1b16'; g.lineWidth = 0.2 * k; g.strokeRect(x, y + 0.6 * k, 5.4 * k, 5.4 * k);
-        g.fillStyle = '#000'; g.font = sans(k, 11, '700'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TURN[it.mv.type] || '↑', x + 2.7 * k, y + 3.4 * k); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        g.fillStyle = '#000'; g.font = sans(k, 11, '700'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.mv.arrow || TURN[it.mv.type] || '↑', x + 2.7 * k, y + 3.4 * k); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
         g.font = sans(k, 9); it.lines.forEach((l, i) => g.fillText(l, x + 7 * k, y + (3.4 + i * 3.7) * k));
         if (it.then) { g.font = sans(k, 7.5); g.fillStyle = '#555'; g.fillText(`Then ${fmtKm(it.mv.length)}`, x + 7 * k, y + (3.4 + it.lines.length * 3.7 - 0.5) * k); }
         g.fillStyle = '#000'; g.font = sans(k, 9, '700'); g.textAlign = 'right'; g.fillText(`${it.at.toFixed(1)} km`, x + colW * k, y + 3.4 * k); g.textAlign = 'left';
       }
       g.fillStyle = '#333'; g.font = sans(k, 6.5);
-      const foot = `Directions worked out by Valhalla from the OpenStreetMap road network${routesFrom ? ` of ${routesFrom}` : ''}. Roads change, and tracks can close after rain: check before you go. Printed ${today()}.${version ? ` Offline Atlas ${version}.` : ''}`;
+      const foot = t.boat ? `The way by water was worked out by Offline Atlas from where OpenStreetMap${mapDay ? ` of ${mapDay}` : ''} shows water. It doesn't know depths, tides, bridge heights, locks, weirs, speed limits or closed waters. A guide only, not for navigation. Printed ${today()}.${version ? ` Offline Atlas ${version}.` : ''}` : `Directions worked out by Valhalla from the OpenStreetMap road network${routesFrom ? ` of ${routesFrom}` : ''}. Roads change, and tracks can close after rain: check before you go. Printed ${today()}.${version ? ` Offline Atlas ${version}.` : ''}`;
       wrap(g, foot, cw * k).forEach((l, i) => g.fillText(l, EDGE * k, (P.h - EDGE - 3.6 + i * 2.6) * k));
       c.title = `Directions ${p + 1}`;
       return c;

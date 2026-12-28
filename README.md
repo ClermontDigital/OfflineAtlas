@@ -27,6 +27,8 @@ small container and open it in any browser on your wifi, and keep finding your w
 - **Grid squares.** Letters and numbers around the edge, like a printed atlas, so "we're in S7" works over a radio.
 - **Directions.** Car, walking and bike routes between two places or more, with every turn spelt out. An optional
   extra that works things out on your own server, with nothing sent anywhere.
+- **Directions by boat.** The way along the water between two places or more: canals, rivers, harbours and the
+  coast. Built in, with nothing extra to download.
 - **Measure** the distance between points in a straight line.
 - **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date, and a route's
   directions on the pages after it. Or save it as a PDF or an image.
@@ -59,6 +61,33 @@ street numbers switched on, an address. You can also click in a box and then cli
 
 It's an optional extra (see below). The routes come from OpenStreetMap's roads, so they don't know about traffic,
 roadworks, floods or locked gates, and the page can't follow where you are as you go. Check the signs on the way.
+
+### By boat
+
+<img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/boat.png" alt="The Directions panel with Boat chosen: a route across Sydney Harbour from Circular Quay to Manly drawn in magenta along the water, with the headings listed by compass point" width="720">
+
+Pick **Boat** and the route follows the water instead of the roads: along canals and rivers, across harbours and
+lakes, and around the coast. Put each end on the water or near it, by typing a place or clicking the map. The list
+gives each change of heading by compass point ("Turn to the south-east") with the distance from the start, and the
+total in kilometres and nautical miles. Choose a **Speed** from 4 to 30 knots for the time it would take.
+
+Boat directions are built in. They need no download and no second container, because the page works them out itself
+from the water on the map you already have, so they cover everywhere the map does. A short trip through canals takes
+about a second; right around the coast, a few seconds.
+
+**It is a guide to which way the water goes, not for navigation.** The atlas knows where the map shows water and
+nothing else. It doesn't know how deep the water is, what fits under a bridge, the tides, bars, locks, weirs, speed
+limits, or waters that are closed or private. Use a chart and the local rules for anything that matters.
+
+- Where the map shows a dam, the route stops at it. It doesn't know about weirs and locks, so on a river it can draw a
+  line straight through one.
+- A winding river can be followed between places up to about 100 km apart in a straight line. Further than that,
+  **Add a stop** along the way.
+- A stop on land, such as a suburb or a wharf's street address, starts from the nearest water within about a
+  kilometre that a boat can leave. Ponds, pools and small basins shut off from the rest are passed over.
+- If it says no water joins the two ends, one of them may be on a lake, or in a big marina behind a lock.
+
+Thanks to Ricky for the idea: "Google Maps for the water", for places with heaps of canals.
 
 
 <img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/print.png" alt="A printed landscape page headed 120 Talbragar Street, Dubbo: a pin on the building, street numbers around it, a ruled frame with grid letters, a scale bar, a compass, the date and a key" width="720">
@@ -362,7 +391,8 @@ packaged by [Geofabrik](https://download.geofabrik.de). Place names come from [G
 doesn't allow making mailing lists from it. The world and state outlines are from [Natural Earth](https://www.naturalearthdata.com). The atlas is
 served by [VersaTiles](https://versatiles.org), which also prepares the satellite pictures (CC BY 4.0, from
 Sentinel-2, containing modified Copernicus Sentinel data, and NASA Blue Marble), and drawn by [MapLibre GL JS](https://maplibre.org).
-Directions are worked out by [Valhalla](https://github.com/valhalla/valhalla) (MIT licence). The app is built with
+Directions are worked out by [Valhalla](https://github.com/valhalla/valhalla) (MIT licence). Directions by boat were
+Ricky's suggestion and are worked out by the atlas itself from OpenStreetMap's water. The app is built with
 [Electron](https://www.electronjs.org) and carries [Python](https://www.python.org) from
 [python-build-standalone](https://github.com/astral-sh/python-build-standalone). See
 [NOTICE](NOTICE) for the licences.
