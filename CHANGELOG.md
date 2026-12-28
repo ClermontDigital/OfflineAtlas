@@ -13,6 +13,11 @@
   port 8443. Each device is told once to
   trust it: `trust.html` on the atlas walks through it for iPhone, Android, Mac and Windows
 - The atlas can go on a phone's Home Screen as an app
+- **The Home Assistant card works when Home Assistant is open over `https`.** Give the card the secure address as
+  `secure_url` and it uses that one there, and `url` the rest of the time. Without it, the card's message now says
+  what to add
+- When the secure atlas doesn't answer, the card no longer says it isn't running: it says the atlas is off or this
+  device hasn't been told to trust its certificate, with a button to the steps
 - Nothing changes for a copy that doesn't switch this on, or for the Mac and Windows app, which already has all its
   maps
 

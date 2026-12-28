@@ -3,11 +3,16 @@ const VERSION = '1.8.0';
 const PUTTY = '#cbc5b2', INK = '#1d1b16';
 
 class OfflineAtlasCard extends HTMLElement {
-  static getStubConfig() { return { url: `http://${location.hostname}:8095`, zoom: 11, entities: ['zone.home'] }; }
+  static getStubConfig() {
+    const stub = { url: `http://${location.hostname}:8095`, zoom: 11, entities: ['zone.home'] };
+    if (location.protocol === 'https:') stub.secure_url = `https://${location.hostname}:8443`;
+    return stub;
+  }
   static getConfigForm() {
     return {
       schema: [
         { name: 'url', required: true, selector: { text: { type: 'url' } } },
+        { name: 'secure_url', selector: { text: { type: 'url' } } },
         { name: 'title', selector: { text: {} } },
         { name: 'entities', selector: { entity: { multiple: true, filter: [{ domain: ['zone', 'person', 'device_tracker', 'geo_location', 'sensor', 'binary_sensor'] }] } } },
         { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'atlas', label: 'Atlas' }, { value: 'chart', label: 'Old chart' }, { value: 'night', label: 'Night' }, { value: 'satellite', label: 'Satellite' }] } } },
@@ -16,17 +21,29 @@ class OfflineAtlasCard extends HTMLElement {
         { name: 'follow', selector: { boolean: {} } },
         { name: 'start_action', selector: { action: {} } },
       ],
-      computeLabel: (s) => ({ url: 'Atlas address', title: 'Title', entities: 'Show on the map', look: 'Map', zoom: 'Zoom', height: 'Height', follow: 'Keep the first one centred', start_action: 'Start button (when the atlas is off)' })[s.name],
-      computeHelper: (s) => ({ url: 'Where the atlas container runs, like http://192.168.1.10:8095', entities: 'Anything with a location. The map opens on the first one.', look: 'Satellite needs the extra download on the atlas.' })[s.name],
+      computeLabel: (s) => ({ url: 'Atlas address', secure_url: 'Secure atlas address', title: 'Title', entities: 'Show on the map', look: 'Map', zoom: 'Zoom', height: 'Height', follow: 'Keep the first one centred', start_action: 'Start button (when the atlas is off)' })[s.name],
+      computeHelper: (s) => ({ url: 'Where the atlas container runs, like http://192.168.1.10:8095', secure_url: "Only if the atlas has its secure address switched on, like https://192.168.1.10:8443. It's used when you open Home Assistant over https.", entities: 'Anything with a location. The map opens on the first one.', look: 'Satellite needs the extra download on the atlas.' })[s.name],
     };
   }
 
   setConfig(config) {
-    let url;
-    try { url = new URL(config.url); } catch { throw new Error('Set url to the address of your atlas, like http://192.168.1.10:8095'); }
-    if (!/^https?:$/.test(url.protocol)) throw new Error('The atlas address has to start with http:// or https://');
-    this._base = url.origin + url.pathname.replace(/\/$/, '');
-    this._origin = url.origin;
+    const blank = (v) => v === undefined || v === null || v === '';
+    const base = (u) => u.origin + u.pathname.replace(/\/$/, '');
+    let url, secure;
+    if (!blank(config.url) || blank(config.secure_url)) {
+      try { url = new URL(config.url); } catch { throw new Error('Set url to the address of your atlas, like http://192.168.1.10:8095'); }
+      if (!/^https?:$/.test(url.protocol)) throw new Error('The atlas address has to start with http:// or https://');
+    }
+    if (!blank(config.secure_url)) {
+      try { secure = new URL(config.secure_url); } catch { throw new Error('Set secure_url to the secure address of your atlas, like https://192.168.1.10:8443'); }
+      if (secure.protocol !== 'https:') throw new Error('The secure atlas address has to start with https://');
+    }
+    // the secure address is for a dashboard that's open over https, where a browser won't show an http page
+    const use = secure && (!url || (location.protocol === 'https:' && url.protocol === 'http:')) ? secure : url;
+    this._base = base(use);
+    this._origin = use.origin;
+    // where a device is told to trust the atlas's certificate: always on the plain address
+    this._trust = url?.protocol === 'http:' ? `${base(url)}/trust.html` : secure ? `http://${secure.hostname}:8095/trust.html` : '';
     this._config = { zoom: 11, height: 480, entities: [], follow: false, ...config };
     this._entities = (this._config.entities || []).map((e) => (typeof e === 'string' ? { entity: e } : e));
     this._ready = false; this._sent = '';
@@ -66,7 +83,7 @@ class OfflineAtlasCard extends HTMLElement {
   async _open() {
     clearTimeout(this._retry); this._frame = null; this._ready = false;
     if (location.protocol === 'https:' && this._base.startsWith('http:')) {
-      return this._message("Can't show the atlas here", "You're using Home Assistant over https, and browsers won't put an http page inside it. Open Home Assistant at its home address instead, or open the atlas by itself.", [this._link()]);
+      return this._message("Can't show the atlas here", "You're using Home Assistant over https, and browsers won't put an http page inside it. If the atlas has its secure address switched on, add it to this card as secure_url, like https://192.168.1.10:8443. Otherwise open Home Assistant at its home address, or open the atlas by itself.", [this._link()]);
     }
     const token = (this._token = {});
     let up = false;
@@ -78,7 +95,11 @@ class OfflineAtlasCard extends HTMLElement {
     }
     const buttons = [this._button('Try again', () => this._open())];
     if (this._config.start_action) buttons.unshift(this._button('Start the atlas', () => this._start()));
-    this._message("The atlas isn't running", `Nothing answered at ${this._base}. Start its container, then try again.`, buttons);
+    if (this._base.startsWith('https:')) {
+      // an untrusted certificate fails the same way as nothing being there, and the page can't tell which
+      if (this._trust) buttons.push(this._link('Trust the atlas on this device', this._trust));
+      this._message("The atlas isn't answering", `Nothing answered at ${this._base}. Either the atlas isn't running, or this device hasn't been told to trust its certificate yet.${this._trust ? ' Trusting it is done once on each device: the button opens the steps.' : ''}`, buttons);
+    } else this._message("The atlas isn't running", `Nothing answered at ${this._base}. Start its container, then try again.`, buttons);
     this._retry = setTimeout(() => this._open(), 30000);
   }
   async _start() {
@@ -87,7 +108,7 @@ class OfflineAtlasCard extends HTMLElement {
     this._message('Starting the atlas', 'This takes a few seconds.', []); this._retry = setTimeout(() => this._open(), 5000);
   }
   _button(text, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', fn); return b; }
-  _link() { const a = document.createElement('a'); a.textContent = 'Open the atlas'; a.href = this._base; a.target = '_blank'; a.rel = 'noopener'; return a; }
+  _link(text = 'Open the atlas', href = this._base) { const a = document.createElement('a'); a.textContent = text; a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
   _message(head, text, actions) {
     const d = document.createElement('div'), h = document.createElement('strong'), p = document.createElement('p'), r = document.createElement('div');
     d.className = 'off'; d.setAttribute('role', 'status'); r.className = 'row'; h.textContent = head; p.textContent = text; r.append(...actions); d.append(h, p, r); this._body.replaceChildren(d);

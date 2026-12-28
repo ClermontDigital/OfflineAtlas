@@ -443,7 +443,8 @@ entities:
 
 | Option | What it does |
 | --- | --- |
-| `url` | Where the atlas runs. Required. |
+| `url` | Where the atlas runs. Required, unless you give `secure_url`. |
+| `secure_url` | The atlas's secure address, like `https://192.168.1.10:8443`, if it has one. The card uses it when Home Assistant is open over `https`. |
 | `entities` | Anything with a latitude and longitude. The map opens on the first one. Each can have its own `name` and `color` (`red`, `blue`, `green` or `gold`). |
 | `zoom` | How close to start, from 2 (the whole country) to 18 (one house). Default 11. |
 | `look` | Which map: `atlas`, `chart`, `night` or `satellite`. Default `atlas`. |
@@ -452,9 +453,20 @@ entities:
 | `title` | A heading above the map. |
 | `start_action` | If you keep the container off until it's needed, the action that starts it. The card shows a **Start the atlas** button when nothing answers. |
 
-The card works when you open Home Assistant at its home address (`http://`). Over `https`, such as through Nabu
-Casa, browsers won't show an `http` page inside it, so the card offers a link instead. Putting the atlas behind your
-own https proxy fixes that.
+The card works when you open Home Assistant at its home address (`http://`). Over `https`, browsers won't show an
+`http` page inside it, so the card offers a link instead. To have the map there too, switch on the atlas's secure
+address (see [Add the secure address](#add-the-secure-address)) and give it to the card:
+
+```yaml
+url: http://192.168.1.10:8095
+secure_url: https://192.168.1.10:8443
+```
+
+The card then uses `secure_url` whenever the dashboard is open over `https`, and `url` the rest of the time. Each
+phone, tablet or computer has to be told once to trust the atlas's certificate. Until it has, the card says the
+atlas isn't answering and offers **Trust the atlas on this device**, which opens the atlas's `trust.html` in a new
+tab. The device still has to be on the same network as the atlas: through Nabu Casa away from home, the atlas is out
+of reach.
 
 ## Safety
 
