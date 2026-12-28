@@ -120,7 +120,8 @@ the car, or anywhere the house wifi isn't.
 
 Save as many areas as you like. Each is listed under **On this device** with **Show**, **Update** and **Remove**, and
 drawn on the map as a dashed outline. Away from the server the atlas opens from what's saved: the saved areas down to
-street level, and the whole region at a distance, so you can still see where the highways and towns are.
+street level, and the whole region when you zoom out, so you can still see where the highways and towns are. Close in
+on a place that isn't saved, the map is blank and says so.
 
 - **On an iPhone or iPad**, put the secure atlas on your Home Screen (the Share button, then **Add to Home Screen**),
   open it from there and save your maps there. Safari clears what a website has saved after a week without a visit;

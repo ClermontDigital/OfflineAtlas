@@ -76,7 +76,11 @@
   if (isSecureContext) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
   let complained = false;
   map.on('error', (e) => {
-    if (complained || away || !/tiles\/osm-vector/.test(String(e.error?.url || e.error?.message || ''))) return;
+    if (!/tiles\/osm-vector/.test(String(e.error?.url || e.error?.message || ''))) return;
+    // away from the server, a piece of map that isn't saved is no fault: say so, and how to get back to what is
+    // (504 is sw.js answering for a server that went out of reach after the page opened)
+    if (away || e.error?.status === 504) { if (map.getZoom() > 7.5) notice("This part of the map isn't saved on this device. Zoom out, or choose Maps and Show a saved area.", 6000); return; }
+    if (complained) return;
     complained = true; notice('The detailed map is missing. Run update.sh to download it, then refresh.');
   });
 
