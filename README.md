@@ -29,6 +29,8 @@ small container and open it in any browser on your wifi, and keep finding your w
   extra that works things out on your own server, with nothing sent anywhere.
 - **Directions by boat.** The way along the water between two places or more: canals, rivers, harbours and the
   coast. Built in, with nothing extra to download.
+- **On a phone, away from the server.** Save the part of the map you're heading into on a phone or tablet, and
+  it opens with no server and no signal.
 - **Measure** the distance between points in a straight line.
 - **Print** any view as a page for the glovebox, with its grid squares, scale bar, key and date, and a route's
   directions on the pages after it. Or save it as a PDF or an image.
@@ -102,6 +104,33 @@ You get a landscape page drawn again at about 300 dpi rather than copied from th
 lines. With a route, the whole route is fitted on the page (untick **Fit the whole route on the page** to print just
 what you're looking at), and the directions follow on the next pages, turn by turn, with the distance at each one.
 The night map prints in the atlas's colours to save ink.
+
+## On a phone, away from the server
+
+<img src="images/phone.png" alt="A phone with a saved area in the Maps panel, and the same map open with the server out of reach" width="560">
+
+A phone or tablet can keep parts of the map in its browser, for when it's out of reach of the server: out bush, in
+the car, or anywhere the house wifi isn't.
+
+1. Open the atlas at its secure address on the phone (see [Add the secure address](#add-the-secure-address) for the
+   one-off set-up).
+2. Choose **Maps**, move the map to where you're going, and choose **Save the map on screen**. It says how big that
+   is before it starts. A town and its district is usually 5 to 60 MB.
+3. Tick **With place names for the Finder** to take the Finder's 169,000 places along too, about 9 MB.
+
+Save as many areas as you like. Each is listed under **On this device** with **Show**, **Update** and **Remove**, and
+drawn on the map as a dashed outline. Away from the server the atlas opens from what's saved: the saved areas down to
+street level, and the whole region at a distance, so you can still see where the highways and towns are.
+
+- **On an iPhone or iPad**, put the secure atlas on your Home Screen (the Share button, then **Add to Home Screen**),
+  open it from there and save your maps there. Safari clears what a website has saved after a week without a visit;
+  a Home Screen app keeps it.
+- **What comes along:** the map with its grid and Key, Measure, Print, boat directions, and the place names if
+  you ticked them.
+- **What stays on the server:** road directions, satellite pictures, and road names and street numbers in the Finder.
+- An area can be up to about 150 km across. For more, save several.
+- After the server gets a newer map, **Update** on a saved area fetches it again.
+- A browser can clear saved maps when the device runs short of room, and always does in a private window.
 
 ## On a Mac or a Windows PC
 
@@ -275,6 +304,50 @@ reach the routing container.
 
 To take them away, set `ATLAS_ROUTES=no`, remove the `COMPOSE_PROFILES` line, run `docker compose down --remove-orphans`
 and `docker compose up -d`, and delete `data/routes`.
+
+### Add the secure address
+
+Phones and tablets only let a website keep maps for later if it has a secure address (`https://`). The atlas can
+give itself one with no internet: it makes its own certificate, and each device is told once to trust it. Set these
+two in `.env` (with directions as well, `COMPOSE_PROFILES=routes,https`):
+
+```sh
+ATLAS_HTTPS=yes
+COMPOSE_PROFILES=https
+```
+
+Then:
+
+```sh
+./update.sh
+docker compose up -d
+```
+
+`update.sh` runs `https.sh`, which needs `openssl`. It makes the certificate in `https/` and says where the secure
+atlas is, usually `https://<this computer>:8443`. `docker compose` starts a small third container,
+[Caddy](https://caddyserver.com), which answers there and passes everything on to the map and the routing engine.
+
+On each phone, tablet or computer, open `http://<this computer>:8095/trust.html` and follow its three steps: download
+the certificate, tell the device to trust it, open the secure address. The Maps panel links to that page too.
+
+- **The address.** With `ATLAS_HTTPS_NAMES` empty, `https.sh` uses the address the computer has when it runs, so it
+  follows a change of address the next time `update.sh` runs and the container is restarted. To choose, list the
+  ways people reach it, with commas and no spaces: `ATLAS_HTTPS_NAMES=192.168.1.20,atlas.local`. A fixed address or a
+  name is better than one that moves: a browser keeps saved maps under the address they were saved from, so maps
+  saved at the old address stay there, and the new address starts empty.
+- **What the certificate can do.** It can only vouch for addresses on a home network (`192.168.x.x`, `10.x.x.x`
+  and the like, and names ending `.local`, `.lan`, `.home.arpa` or `.internal`) plus any other names you list. A
+  device that trusts it won't accept it for any other website.
+- **Keep `https/root.key` to yourself.** Anyone who has it can pretend to be your atlas to the devices that trust
+  it. It never leaves the server, and it isn't in the page or in `data/`.
+- The certificate lasts ten years. `./https.sh --new` makes a fresh one, and then every device has to trust the new
+  one. The container renews its own short-lived certificates from it by itself.
+- Trusting the certificate is only needed to save or update maps. Once an area is saved, the device opens it with no
+  server at all.
+
+To take it away, set `ATLAS_HTTPS=no`, remove `https` from `COMPOSE_PROFILES`, run
+`docker compose down --remove-orphans` and `docker compose up -d`, and remove "Offline Atlas" from each device's
+trusted certificates.
 
 ### Another country or region
 

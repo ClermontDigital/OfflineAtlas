@@ -3,7 +3,8 @@
 # away from this server. It works with no internet: the atlas makes its own certificate, and each device is told once
 # to trust it (the page at http://<this computer>:8095/trust.html says how).
 #
-#   ./https.sh          set up, or check, what ATLAS_HTTPS and ATLAS_HTTPS_NAMES in .env ask for (update.sh runs this)
+#   ./https.sh          set up, or check, what ATLAS_HTTPS and ATLAS_HTTPS_NAMES in .env ask for (update.sh runs this).
+#                       With no names given it uses the address this computer has now, so it follows a change of address
 #   ./https.sh --new    throw the certificate away and make a new one. Every device has to trust the new one
 #
 # What it makes, in https/ (never share root.key: whoever has it can pretend to be this atlas):
@@ -22,7 +23,17 @@ if [ "${ATLAS_HTTPS:-no}" != yes ]; then rm -f data/places/https.json data/place
 PORT=${ATLAS_HTTPS_PORT:-8443}
 names=$(echo "${ATLAS_HTTPS_NAMES:-}" | tr ',' ' ' | tr 'A-Z' 'a-z')
 names=$(for n in $names; do echo "$n"; done | awk '!seen[$0]++' | tr '\n' ' ')
-if [ -z "$names" ]; then say "Secure address: ATLAS_HTTPS_NAMES in .env is empty. Put this computer's address there, the way people type it: 192.168.1.20 or atlas.local"; exit 1; fi
+# nothing given: use the address this computer has on the network right now, and its name. Run again (update.sh does)
+# after the address changes; devices don't need to trust anything new, because the certificate covers every home address
+if [ -z "$names" ]; then
+  ip=$( (ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1) || true)
+  [ -n "$ip" ] || ip=$( (ipconfig getifaddr "$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')" 2>/dev/null) || true)
+  [ -n "$ip" ] || ip=$( (hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' | head -1) || true)
+  host=$( (hostname -s 2>/dev/null || hostname 2>/dev/null) | tr 'A-Z' 'a-z' | sed 's/\..*//')
+  case $host in ''|*[!a-z0-9-]*|-*|localhost) host= ;; esac
+  names="$ip${host:+ $host.local}"; names=${names# }
+  [ -n "$names" ] || { say "Secure address: couldn't work out this computer's address. Put it in ATLAS_HTTPS_NAMES in .env, the way people type it: 192.168.1.20 or atlas.local"; exit 1; }
+fi
 command -v openssl >/dev/null || { say "Secure address: needs openssl"; exit 1; }
 for n in $names; do
   case $n in
@@ -119,6 +130,7 @@ ${sites% } {
 	}
 }
 EOF
+changed=; cmp -s https/Caddyfile.new https/Caddyfile 2>/dev/null || changed=yes
 mv https/Caddyfile.new https/Caddyfile
 
 # for the page: where the secure atlas is, and the certificate to hand to devices (never the key)
@@ -129,3 +141,4 @@ list=$(for n in $names; do printf '"%s",' "$n"; done)
 printf '{"names":[%s],"port":%s,"fingerprint":"%s","until":"%s"}\n' "${list%,}" "$PORT" "$print" "$until" > data/places/https.new
 mv data/places/https.new data/places/https.json
 say "Secure address: https://$first:$PORT. To use it on a phone, open http://$first:${ATLAS_PORT:-8095}/trust.html on the phone"
+[ -z "$changed" ] || say "Secure address: the settings changed. Start or restart it to use them: docker compose up -d --force-recreate https"

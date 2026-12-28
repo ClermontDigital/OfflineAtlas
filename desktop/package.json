@@ -1,7 +1,7 @@
 {
   "name": "offline-atlas-desktop",
   "productName": "Offline Atlas",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "A complete map of Australia that works without the internet, with directions.",
   "homepage": "https://github.com/ClermontDigital/OfflineAtlas",
   "repository": {

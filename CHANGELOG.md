@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.0 (29 December 2026)
+
+- **Maps on a phone, away from the server.** In **Maps**, **Save the map on screen** keeps that area on the phone or
+  tablet, down to street level, with the whole region at a distance around it. Away from the server the atlas opens
+  from what's saved, with no signal needed. Save as many areas as you like; each can be shown, updated or removed
+- Boat directions work on saved maps. The Finder's place names come along if you tick them. Road directions,
+  satellite pictures, road names and street numbers stay on the server
+- **A secure address for the atlas**, which phones need before they'll keep anything: `ATLAS_HTTPS=yes` and
+  `https` in `COMPOSE_PROFILES`. It needs no internet. `https.sh` makes the atlas its own certificate, which can only
+  vouch for home-network addresses, and a small Caddy container answers on port 8443. Each device is told once to
+  trust it: `trust.html` on the atlas walks through it for iPhone, Android, Mac and Windows
+- The atlas can go on a phone's Home Screen as an app
+- Nothing changes for a copy that doesn't switch this on, or for the Mac and Windows app, which already has all its
+  maps
+
 ## 1.7.0 (28 December 2026)
 
 Suggested by Ricky, who was told by a Christmas lights cruise operator that "Google Maps for the water" doesn't

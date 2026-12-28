@@ -5,6 +5,7 @@
 # With ATLAS_SATELLITE=yes in .env it also gets the satellite pictures, once.
 # With ATLAS_NUMBERS=yes it also gets street numbers, and a newer set whenever one is published.
 # With ATLAS_ROUTES=yes it also gets the road network for Directions, and a newer one whenever one is published.
+# With ATLAS_HTTPS=yes it also sets up the atlas's secure address (https.sh), for keeping maps on phones.
 # An interrupted download carries on where it stopped. The old map stays in place until the new one is complete.
 set -eu
 cd "$(dirname "$0")"
@@ -178,6 +179,9 @@ if [ "${ATLAS_ROUTES:-no}" = yes ]; then
 fi
 # the page reads this copy's road network from here, and finds the routing engine on its port
 if [ -f $routes ]; then cp $routes data/places/routes.json; else rm -f data/places/routes.json; fi
+
+# a secure address, so phones can keep maps for when they're away: optional, and needs no internet
+sh ./https.sh || say "Secure address: not set up, see above"
 
 # what this copy is, for the page to show: the dates of its map, place names and pictures
 day() { date -r "$1" +%F 2>/dev/null || true; }
