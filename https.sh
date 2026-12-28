@@ -148,14 +148,13 @@ policy = any
 unique_subject = no
 copy_extensions = none
 [any]
-organizationName = optional
-commonName = supplied
+organizationName = supplied
 [req]
 distinguished_name = dn
 prompt = no
+# no common name: older programs take one for a web address and check it against what the certificate may vouch for
 [dn]
 O = Offline Atlas
-CN = ${names%% *}
 [site]
 basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature
@@ -168,14 +167,14 @@ EOF
   if ( umask 077; openssl ecparam -name prime256v1 -genkey -noout -out $work/site.key ) &&
      openssl req -new -key $work/site.key -config $work/ca.cnf -out $work/site.csr &&
      openssl ca -batch -config $work/ca.cnf -extensions site -cert https/root.crt -keyfile https/root.key \
-       -startdate "$(stamp -1)" -enddate "$(stamp 820)" -notext -in $work/site.csr -out $work/site.crt >/dev/null 2>&1 &&
-     openssl verify -CAfile https/root.crt $work/site.crt >/dev/null 2>&1; then
+       -startdate "$(stamp -1)" -enddate "$(stamp 820)" -notext -in $work/site.csr -out $work/site.crt >$work/log 2>&1 &&
+     openssl verify -CAfile https/root.crt $work/site.crt >>$work/log 2>&1; then
     # the container reads these as an outsider: the folder above them keeps everyone else on this computer out
     chmod 644 $work/site.key $work/site.crt
     mv $work/site.crt https/proxy/site.crt; mv $work/site.key https/proxy/site.key; echo "$names" > https/proxy/names
     rm -rf $work; changed=yes
     say "Secure address: certificate for $(echo "$names" | sed 's/ /, /g') made, good until $(until_of https/proxy/site.crt)"
-  else rm -rf $work; fail "openssl couldn't sign the certificate for $names"; fi
+  else tail -5 $work/log 2>/dev/null || true; rm -rf $work; fail "openssl couldn't sign the certificate for $names"; fi
 fi
 
 first=${names%% *}
