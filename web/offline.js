@@ -9,14 +9,14 @@
  * asked. Not saved: road directions (the routing engine is on the server), satellite pictures, road names and
  * street numbers in the Finder. */
 const LIST = 'atlas-kept';                     // localStorage: what's saved, for the list
-const SHELL = 'atlas-shell', BASE = 'atlas-base', NAMES = 'atlas-names', AREA = 'atlas-area-';
+const SHELL = 'atlas-shell-', BASE = 'atlas-base', NAMES = 'atlas-names', AREA = 'atlas-area-';
 const WHOLE = 7;                               // the whole region is kept down to this zoom
 const DEEP = 14;                               // and a saved area down to this one, the map's deepest
 const MOST = 9000;                             // pieces of map in one saved area: roughly 150 km across
 const AT_ONCE = 6;
 const RANGES = [0, 256, 512, 768, 1024, 1280, 7680, 7936, 8192, 8448, 9472, 9728];
 const FONTS = ['noto_sans_regular', 'noto_sans_bold', 'libre_baskerville_regular_italic'];
-const PAGE = ['./', 'index.html', 'atlas.css', 'atlas.js', 'style.js', 'water.js', 'offline.js', 'manifest.webmanifest',
+const PAGE = ['./', 'index.html', 'trust.html', 'atlas.css', 'atlas.js', 'style.js', 'water.js', 'offline.js', 'manifest.webmanifest',
   'lib/load.mjs', 'lib/maplibre-gl.mjs', 'lib/maplibre-gl-worker.mjs', 'lib/maplibre-gl.css',
   'atlas.config.json', 'version.json', 'world.json', 'states.json', 'fonts/cinzel-latin-700-normal.woff2',
   'img/disc.svg', 'img/marble.png', 'img/stars.png', 'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png',
@@ -42,33 +42,48 @@ const size = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 102
 
 export class KeepError extends Error { constructor(why) { super(why); this.why = why; } }
 
+/* A fetch past sw.js that gives up after 20 seconds, or as soon as `halt` is switched. */
+async function ask(url, halt) {
+  const mine = new AbortController(), timer = setTimeout(() => mine.abort(), 20000), off = () => mine.abort();
+  halt?.addEventListener('abort', off);
+  try { return halt?.aborted ? null : await fetch(url, { ...DIRECT, signal: mine.signal }); } catch { return null; }
+  finally { clearTimeout(timer); halt?.removeEventListener('abort', off); }
+}
+/* Puts something in a cache, and says which kind of trouble it was when the browser won't. */
+async function put(cache, url, answer) {
+  try { await cache.put(url, answer); } catch (e) { throw new KeepError(e?.name === 'QuotaExceededError' ? 'full' : 'storage'); }
+}
+
 /* Copies a list of addresses into a cache, a few at a time. Carries on from what's already there unless `again`.
- * `tell(done, total, bytes)` is called as it goes; `alive()` turning false stops it. */
-async function copy(into, list, { again = false, alive = () => true, tell = () => {}, optional = false } = {}) {
-  const cache = await caches.open(into);
+ * `tell(done, total, bytes)` is called as it goes. Switching `halt` (an AbortSignal) stops it, and so does the first
+ * thing that goes wrong: nothing is left running behind an error. */
+async function copy(into, list, { again = false, halt = null, tell = () => {}, optional = false } = {}) {
+  const cache = await caches.open(into).catch(() => { throw new KeepError('storage'); });
   const have = again ? new Set() : new Set((await cache.keys()).map((r) => r.url));
+  const stop = new AbortController(), ended = () => stop.abort();
+  if (halt?.aborted) throw new KeepError('stopped');
+  halt?.addEventListener('abort', ended);
   let done = 0, bytes = 0, next = 0;
   const one = async (url) => {
     if (have.has(url)) return;
     for (let go = 0; ; go++) {
-      if (!alive()) throw new KeepError('stopped');
-      let res;
-      try { res = await fetch(url, DIRECT); } catch { res = null; }
+      if (stop.signal.aborted) throw new KeepError('stopped');
+      const res = await ask(url, stop.signal);
+      if (stop.signal.aborted) throw new KeepError('stopped');
       // 204 is the server saying this piece of map is empty (open sea, say): that's kept too, so it isn't asked for again
-      if (res && res.status === 204) { await cache.put(url, new Response(null, { status: 204 })); return; }
+      if (res && res.status === 204) return put(cache, url, new Response(null, { status: 204 }));
       if (res && res.ok) {
-        const body = await res.arrayBuffer();
-        try { await cache.put(url, new Response(body, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/octet-stream' } })); }
-        catch (e) { throw new KeepError(e?.name === 'QuotaExceededError' ? 'full' : 'storage'); }
-        bytes += body.byteLength; return;
-      }
-      if (res && (res.status === 404 || optional)) return;
+        const body = await res.arrayBuffer().catch(() => null);
+        if (body) { await put(cache, url, new Response(body, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/octet-stream' } })); bytes += body.byteLength; return; }
+      } else if (res && (res.status === 404 || optional)) return;
       if (go >= 3) throw new KeepError('server');
       await new Promise((r) => setTimeout(r, 1500 * (go + 1)));
     }
   };
-  const worker = async () => { while (next < list.length) { const url = list[next++]; await one(url); done++; tell(done, list.length, bytes); } };
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, list.length) }, worker));
+  const worker = async () => { while (next < list.length && !stop.signal.aborted) { const url = list[next++]; await one(url); done++; tell(done, list.length, bytes); } };
+  try { await Promise.all(Array.from({ length: Math.min(AT_ONCE, list.length) }, () => worker().catch((e) => { stop.abort(); throw e; }))); }
+  finally { halt?.removeEventListener('abort', ended); }
+  if (halt?.aborted) throw new KeepError('stopped');
   return bytes;
 }
 
@@ -101,9 +116,10 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
     return { draw() {} };
   }
 
-  let areas = list(), busy = null, asked = null;
+  let areas = list(), busy = null, asked = null, weighing = false, quiet = null;
   // what's listed but gone (the browser clears storage it needs back) isn't saved any more
-  const there = new Set(await caches.keys());
+  let there;
+  try { there = new Set(await caches.keys()); } catch { $('keep-save').hidden = true; $('keep-names-row').hidden = true; say('This browser won\'t keep maps here. In a private window nothing can be kept.'); return { draw() {} }; }
   if (areas.some((a) => !there.has(AREA + a.id))) { areas = areas.filter((a) => there.has(AREA + a.id)); remember(areas); }
 
   const worker = async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; };
@@ -136,49 +152,64 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
     $('keep-list').replaceChildren(...areas.map((a) => {
       const li = document.createElement('li'), b = document.createElement('b'), small = document.createElement('small'), tools = document.createElement('span');
       b.textContent = a.name;
-      small.textContent = a.done ? [size(a.bytes), `saved ${day(a.date)}`, a.names && 'with place names', a.map && edition?.map && a.map < edition.map && 'older than the server\'s map'].filter(Boolean).join(', ') : `Stopped part way, ${size(a.bytes)} so far`;
-      const button = (label, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.disabled = !!busy || (away && label !== 'Show' && label !== 'Remove'); x.addEventListener('click', fn); tools.append(x); };
+      small.textContent = a.done ? [size(a.bytes), `saved ${day(a.date)}`, a.names && 'with place names', a.map && edition?.map && a.map < edition.map && 'older than the server\'s map'].filter(Boolean).join(', ') : a.bytes ? `Stopped part way, ${size(a.bytes)} so far` : 'Stopped before any of it was saved';
+      const button = (label, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.disabled = (label !== 'Show' && (!!busy || weighing)) || (away && label !== 'Show' && label !== 'Remove'); x.addEventListener('click', fn); tools.append(x); };
       button('Show', () => map.fitBounds([[a.edges[0], a.edges[1]], [a.edges[2], a.edges[3]]], { padding: 30, duration: 600 }));
       button(a.done ? 'Update' : 'Carry on', () => save(a, a.done));
       button('Remove', () => remove(a));
       li.append(b, small, tools); return li;
     }));
-    $('keep-save').disabled = !!busy || away; $('keep-names').disabled = !!busy || away;
+    $('keep-save').disabled = !!busy || weighing || away; $('keep-names').disabled = !!busy || away;
     draw(); room();
   };
 
+  /* Nothing saved any more: hand the room back and leave the browser as it was. */
+  async function forget() {
+    quiet?.abort();
+    for (const k of await caches.keys()) if (k.startsWith('atlas-')) await caches.delete(k);
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  }
   async function remove(a) {
     await caches.delete(AREA + a.id);
     areas = areas.filter((x) => x.id !== a.id); remember(areas);
-    if (!areas.length) {
-      // nothing saved any more: hand the room back and leave the browser as it was
-      for (const k of await caches.keys()) if (k.startsWith('atlas-')) await caches.delete(k);
-      if (!away) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-    }
+    // away from the atlas the page itself has to stay saved, or it couldn't be opened again: that's tidied up
+    // the next time it opens with the atlas in reach
+    if (!areas.length && !away) await forget();
     say(`${a.name} is off this device.`); show();
   }
 
-  /* The page, the lettering and the whole region at a distance: saved once, and again when the atlas is updated. */
+  /* The page, the lettering and the whole region at a distance: saved once, and again when the atlas or its map is
+   * updated. The page goes into a cache of its own per version and the old one is only dropped once the new one is
+   * complete, so what opens away from the atlas is never half of one version and half of another. */
   async function basics(job) {
-    const stamp = here('saved-version'), shell = await caches.open(SHELL);
-    const held = await shell.match(stamp).then((r) => r?.text()).catch(() => '');
-    if (held !== `${version} ${edition?.map || ''}`) {
-      await copy(SHELL, pageFiles(), { again: true, optional: true, ...job });
-      await shell.put(stamp, new Response(`${version} ${edition?.map || ''}`));
+    const want = `${version || 'x'}-${edition?.map || 'x'}`, stamp = here('saved-version');
+    const shells = (await caches.keys()).filter((k) => k.startsWith(SHELL));
+    const whole = await caches.open(SHELL + want).then((c) => c.match(stamp)).then((r) => !!r).catch(() => false);
+    if (!whole) {
+      await caches.delete(SHELL + want);
+      await copy(SHELL + want, pageFiles(), { again: true, optional: true, ...job });
+      await put(await caches.open(SHELL + want), stamp, new Response(want));
     }
-    await copy(BASE, [...addresses(cfg.bounds, 0, WHOLE)], job);
+    for (const k of shells) if (k !== SHELL + want) await caches.delete(k);
+    // the region at a distance belongs to one map: when the server has a newer one, fetch it all again
+    const base = await caches.open(BASE), of = here('saved-map'), had = await base.match(of).then((r) => r?.text()).catch(() => null);
+    const newer = had !== null && had !== (edition?.map || '');
+    await copy(BASE, [...addresses(cfg.bounds, 0, WHOLE)], { ...job, again: newer });
+    await put(base, of, new Response(edition?.map || ''));
   }
 
   async function save(a, again = false) {
     if (busy) return;
-    let alive = true; busy = { stop: () => { alive = false; } };
+    const halt = new AbortController(); busy = { stop: () => halt.abort() }; quiet?.abort();
     $('keep-ask').hidden = true; $('keep-going').hidden = false; $('keep-bar').removeAttribute('value'); say(`Saving ${a.name}.`); show();
-    const job = { alive: () => alive };
+    const job = { halt: halt.signal };
     try {
       await navigator.storage?.persist?.().catch(() => {});
       await worker();
       if (!areas.includes(a)) { areas.push(a); }
-      if (again) { a.bytes = 0; a.done = false; }
+      // an Update that's stopped part way has to finish as an Update, or old pieces would pass for new
+      if (again) { a.bytes = 0; a.done = false; a.redo = true; }
+      again = !!a.redo;
       remember(areas);
       await basics(job);
       const all = [...addresses(a.edges, WHOLE + 1, DEEP)];
@@ -191,10 +222,11 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
         } });
       } finally { a.bytes = before + got; }
       if ($('keep-names').checked || a.names) { say('Saving the place names.'); $('keep-bar').removeAttribute('value'); await copy(NAMES, [here('places/places.tsv')], { ...job, again }); a.names = true; }
-      a.done = true; a.date = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); a.map = edition?.map || '';
+      a.done = true; delete a.redo; a.date = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); a.map = edition?.map || '';
       say(`${a.name} is saved on this device.`);
     } catch (e) {
       const why = e instanceof KeepError ? e.why : 'storage';
+      if (why === 'storage' && !(e instanceof KeepError)) console.error(e);
       say({ stopped: `Stopped. What was saved of ${a.name} is kept: Carry on finishes it.`,
         server: 'The atlas stopped answering part way. Carry on finishes it when the atlas is back.',
         full: 'This device is out of room for saved maps. Remove one, or save a smaller area.',
@@ -209,7 +241,7 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
     for (let z = WHOLE + 1; z <= DEEP; z++) {
       const [x0, y0, x1, y1] = span(e, z), n = (x1 - x0 + 1) * (y1 - y0 + 1), picks = [];
       for (let i = 0; i < Math.min(10, n); i++) picks.push(here(`tiles/osm-vector/${z}/${x0 + Math.floor(Math.random() * (x1 - x0 + 1))}/${y0 + Math.floor(Math.random() * (y1 - y0 + 1))}`));
-      const got = await Promise.all(picks.map((u) => fetch(u, DIRECT).then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0))).then((b) => b.byteLength).catch(() => 0)));
+      const got = await Promise.all(picks.map((u) => ask(u).then((r) => (r?.ok ? r.arrayBuffer() : new ArrayBuffer(0))).then((b) => b.byteLength).catch(() => 0)));
       bytes += (got.reduce((s, v) => s + v, 0) / got.length) * n;
     }
     return bytes;
@@ -221,11 +253,12 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
     if (e[0] >= e[2] || e[1] >= e[3]) return say(`Move the map over ${cfg.region} first.`);
     const n = pieces(e, WHOLE + 1, DEEP);
     if (n > MOST) return say('That\'s too much map to keep in one go. Zoom in until the screen shows about a town and its district, then save. You can save as many areas as you like.');
-    $('keep-save').disabled = true; say('Working out how big that is.');
-    const bytes = await weigh(e);
-    $('keep-save').disabled = false;
+    weighing = true; show(); say('Working out how big that is.');
+    const bytes = await weigh(e), first = !(await caches.has(BASE).catch(() => false));
+    weighing = false; show();
+    if (busy) return;
     asked = { id: Date.now().toString(36), name: nearest(e), edges: e.map((v) => +v.toFixed(5)), bytes: 0, done: false, names: false };
-    say(''); $('keep-ask-what').textContent = `${asked.name}: about ${size(bytes)}${$('keep-names').checked && !areas.some((a) => a.names) ? ', plus 9 MB of place names' : ''}.`;
+    say(''); $('keep-ask-what').textContent = `${asked.name}: about ${size(bytes)}${$('keep-names').checked && !areas.some((a) => a.names) ? ', plus 9 MB of place names' : ''}.${first ? ` The first time adds about 13 MB, for the atlas itself and the whole of ${cfg.region} at a distance.` : ''}`;
     $('keep-ask').hidden = false;
   });
   $('keep-yes').addEventListener('click', () => { if (asked) save(asked); asked = null; });
@@ -234,9 +267,10 @@ export async function keeping({ map, cfg, edition, version, away, $, notice, day
 
   if (away) say('Away from the atlas: this is the map saved on this device. Saving more needs the atlas.');
   else if (areas.length) {
-    // keep the saved page in step with the server's, without anyone asking
-    worker().then(() => basics({ alive: () => !busy })).catch(() => {});
-  }
+    // keep the saved page and the region in step with the server's, without anyone asking
+    quiet = new AbortController();
+    worker().then(() => basics({ halt: quiet.signal })).catch(() => {});
+  } else if (navigator.serviceWorker.controller || [...there].some((k) => k.startsWith('atlas-'))) forget().catch(() => {});
   show();
   return { draw, count: () => areas.length };
 }

@@ -7,7 +7,8 @@
   // always ask the server: it lets browsers keep the list of maps for a month, which would hide one that's been added since
   const json = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   // is the server there? When maps are saved on this device (offline.js) the page opens without it
-  const reached = fetch('version.json?live', { cache: 'no-store', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(4000) } : {}) }).then((r) => r.ok).catch(() => false);
+  const reach = () => { const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 4000); return fetch('version.json?live', { cache: 'no-store', signal: stop.signal }).then((r) => r.ok).catch(() => false).finally(() => clearTimeout(timer)); };
+  const reached = reach();
   const [cfg, towns, tiles, app, edition, routing, live] = await Promise.all([...['atlas.config.json', 'places/towns.json', 'tiles/index.json', 'version.json', 'places/edition.json', 'places/routes.json'].map(json), reached]);
   const away = !live && !!navigator.serviceWorker?.controller;
   const numbered = !away && tiles?.includes('numbers') ? await json('places/numbers.json') : null;
@@ -200,7 +201,13 @@
   let kept = null;
   if (!embed && !edition?.app) {
     import('./offline.js').then((m) => m.keeping({ map, cfg, edition, version, away, $, notice, day })).then((k) => { kept = k; if (map.loaded()) k.draw(); else map.once('load', () => k.draw()); }).catch(() => {});
-    if (away) notice('Away from the atlas: showing the maps saved on this device.', 7000);
+    if (away) {
+      notice('Away from the atlas: showing the maps saved on this device.', 7000);
+      // back in reach (home again, or the server was only slow): open the page afresh from the server. A phone's
+      // Home Screen app has no reload button, and keeps the page alive for days
+      const back = async () => { if (!document.hidden && await reach()) location.reload(); };
+      document.addEventListener('visibilitychange', back); setInterval(back, 30000);
+    }
   }
 
   /* --- Finder --- */
@@ -211,7 +218,7 @@
   const loadPlaces = () => loading ??= fetch('places/places.tsv').then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((t) => {
     places = t.split('\n').filter(Boolean).map((l) => { const [name, code, state, lat, lon, pop] = l.split('\t'); return { name, key: fold(name), code, state, lat: +lat, lon: +lon, pop: +pop || 0 }; });
     byName = new Map(); for (const p of places) if (p.code.startsWith('PPL')) byName.has(p.key) ? byName.get(p.key).push(p) : byName.set(p.key, [p]);
-  }).catch(() => { loading = null; $('count').textContent = "The list of places isn't here yet. Run update.sh to download it."; });
+  }).catch(() => { loading = null; $('count').textContent = away ? "The place names aren't saved on this device. Next time, tick With place names for the Finder when you save a map." : "The list of places isn't here yet. Run update.sh to download it."; });
   const kindOf = (p) => (p.code === 'ADDRESS' ? p.kind : p.code === 'ROAD' ? (p.near ? `Road near ${p.near}` : 'Road') : KINDS[p.code] || (p.code.startsWith('PPL') ? 'Town' : 'Place'));
 
   // road names come in small files by their first two letters, so only the piece being searched is ever loaded

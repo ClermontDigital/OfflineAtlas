@@ -5,7 +5,7 @@
  *   - map pieces and lettering come from what's saved if it's there, and from the server if not
  *   - the page itself and its lists come from the server while it answers, so they stay current, and from what's
  *     saved when it doesn't
- * What's saved is put there by the page (web/offline.js), not by this file. */
+ * What's saved is put there, and kept up to date, by the page (web/offline.js). This file only reads it. */
 const WAIT = 4000;        // how long the server gets to answer for the page before the saved copy is used
 const WAIT_PIECE = 15000; // and for a piece of map that isn't saved: a small server can be slow without being gone
 const LOOK = 30000;       // while the server isn't answering, how often to look for it again
@@ -36,20 +36,14 @@ async function fromServer(request, wait) {
   } finally { clearTimeout(timer); }
 }
 
-/* While the server is away nothing waits on it: one small request now and then finds out when it's back. */
+/* While the server is away nothing waits on it: one small request now and then finds out when it's back.
+ * Gives a promise of true or false when it's time to look, and null in between. */
 function look() {
-  if (Date.now() - looked < LOOK) return;
+  if (Date.now() - looked < LOOK) return null;
   looked = Date.now();
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
-  fetch(new URL('version.json?live', self.registration.scope), { cache: 'no-store', signal: stop.signal })
-    .then((r) => { if (r.ok) down = false; }).catch(() => {}).finally(() => clearTimeout(timer));
-}
-
-/* A newer copy of something that's saved replaces it, so the saved page doesn't fall behind the server's. */
-async function refresh(url, answer) {
-  if (!answer.ok || answer.status !== 200) return;
-  const shell = await caches.open('atlas-shell');
-  if (await shell.match(url.href)) await shell.put(url.href, answer);
+  return fetch(new URL('version.json?live', self.registration.scope), { cache: 'no-store', signal: stop.signal })
+    .then((r) => { if (r.ok) down = false; return r.ok; }).catch(() => false).finally(() => clearTimeout(timer));
 }
 
 self.addEventListener('fetch', (e) => {
@@ -60,15 +54,16 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/routes/') || url.searchParams.has('live') || request.headers.has('x-atlas-direct')) return;
   const lasting = /^\/(tiles\/[^/]+\/\d+\/|glyphs\/)/.test(url.pathname);
   e.respondWith((async () => {
+    // looking for the server again happens whether or not what's asked for is saved, so a saved page doesn't hide
+    // that the server is back
+    const back = down ? look() : null;
     if (lasting || down) {
       const kept = await saved(request, url);
       if (kept) return kept;
-      if (down) { look(); return missing(); }
+      if (down && !(back && await back)) return missing();
     }
     try {
-      const answer = await fromServer(request, lasting ? WAIT_PIECE : WAIT);
-      if (!lasting) e.waitUntil(refresh(url, answer.clone()).catch(() => {}));
-      return answer;
+      return await fromServer(request, lasting ? WAIT_PIECE : WAIT);
     } catch {
       return (await saved(request, url)) || missing();
     }
