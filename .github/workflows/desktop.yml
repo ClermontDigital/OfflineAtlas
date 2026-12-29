@@ -1,7 +1,11 @@
-# Builds the Mac and Windows apps (desktop/) and attaches their installers to the release.
+# Builds the Mac and Windows apps (desktop/) and puts their installers on the "app" release.
 #
-# Runs when a version release (v1.6.0 and on) is published, or by hand from the Actions tab: give it a tag to attach
-# the apps to that release, or leave the tag empty to just build them (they're kept as a workflow artifact).
+# Runs when a version release (v1.6.0 and on) is published, or by hand from the Actions tab: give it a tag to build
+# that version and put it up, or leave the tag empty to just build them (they're kept as a workflow artifact).
+#
+# The installers go on one standing pre-release tagged "app", replaced each time, and never on the version's own
+# release: Home Assistant (HACS, the Marketplace) installs the dashboard card by downloading every file attached to
+# a version's release, and stops at 100 MB. The README's download buttons point at the "app" release.
 #
 # The Mac app is signed with the Developer ID certificate and notarised by Apple when these repository secrets are
 # set (desktop/scripts/mac-signing-secrets.sh sets them); without them it's signed ad hoc, and the README says how to
@@ -19,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Attach the apps to this release (e.g. v1.6.0). Leave empty to only build them.
+        description: Build this version (e.g. v1.8.0) and put it on the app release. Leave empty to only build.
         required: false
         default: ''
 
@@ -140,8 +144,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Attach them to the release
+      - name: Put them on the app release
         if: env.TAG != ''
         run: |
           ls -la dist
-          gh release upload "$TAG" ${{ matrix.files }} --clobber
+          notes="The newest Offline Atlas app for a Mac (Apple silicon, macOS 15 or later) and for Windows (64-bit Windows 10 or 11), built from $TAG. What's new: https://github.com/ClermontDigital/OfflineAtlas/releases/tag/$TAG"
+          gh release view app >/dev/null 2>&1 || gh release create app --prerelease --latest=false --title "Offline Atlas app" --notes "$notes" || gh release view app >/dev/null
+          gh release upload app ${{ matrix.files }} --clobber
+          gh release edit app --prerelease --latest=false --title "Offline Atlas app ${TAG#v}: downloads for Mac and Windows" --notes "$notes"

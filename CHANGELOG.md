@@ -20,6 +20,9 @@
   device hasn't been told to trust its certificate, with a button to the steps
 - Nothing changes for a copy that doesn't switch this on, or for the Mac and Windows app, which already has all its
   maps
+- 30 December: the Mac and Windows downloads moved to their own [app downloads page](https://github.com/ClermontDigital/OfflineAtlas/releases/tag/app).
+  Attached to the version's release, they stopped Home Assistant updating the card (it downloads every file on the
+  release and stops at 100 MB)
 
 ## 1.7.0 (28 December 2026)
 

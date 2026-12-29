@@ -1,7 +1,7 @@
 # Offline Atlas
 
-<a href="https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-mac-arm64.dmg"><img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/download-mac.png" alt="Download for Mac: Apple silicon, macOS 15 or later" width="380"></a>
-<a href="https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-Setup-win-x64.exe"><img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/download-windows.png" alt="Download for Windows: 64-bit Windows 10 or 11" width="380"></a>
+<a href="https://github.com/ClermontDigital/OfflineAtlas/releases/download/app/Offline-Atlas-mac-arm64.dmg"><img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/download-mac.png" alt="Download for Mac: Apple silicon, macOS 15 or later" width="380"></a>
+<a href="https://github.com/ClermontDigital/OfflineAtlas/releases/download/app/Offline-Atlas-Setup-win-x64.exe"><img src="https://raw.githubusercontent.com/ClermontDigital/OfflineAtlas/main/images/download-windows.png" alt="Download for Windows: 64-bit Windows 10 or 11" width="380"></a>
 
 The newest app for a Mac or a Windows PC, for Australia. It downloads its own maps the first time it opens. See
 [how to install it](#on-a-mac-or-a-windows-pc), including what to click when Windows warns about it, or
@@ -144,10 +144,10 @@ You need:
 - a Mac with Apple silicon (M1 or later) and macOS 15 Sequoia or later, or a PC with 64-bit Windows 10 or 11
 - about 5 GB free for the map, directions and street numbers, or 9 GB with the satellite pictures
 
-Download the [Mac app](https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-mac-arm64.dmg) or the
-[Windows installer](https://github.com/ClermontDigital/OfflineAtlas/releases/latest/download/Offline-Atlas-Setup-win-x64.exe). They're also on the
-[newest release](https://github.com/ClermontDigital/OfflineAtlas/releases/latest), under **Assets**, with a `.zip` of the
-Mac app.
+Download the [Mac app](https://github.com/ClermontDigital/OfflineAtlas/releases/download/app/Offline-Atlas-mac-arm64.dmg) or the
+[Windows installer](https://github.com/ClermontDigital/OfflineAtlas/releases/download/app/Offline-Atlas-Setup-win-x64.exe). They're also on the
+[app downloads page](https://github.com/ClermontDigital/OfflineAtlas/releases/tag/app), under **Assets**, with a `.zip` of
+the Mac app.
 
 ### Install it on a Mac
 
